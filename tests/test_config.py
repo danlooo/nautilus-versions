@@ -37,3 +37,7 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual((c.compare_tool, c.compare_warn_mb), ("meld", 2.5))
         self.assertEqual(config.parse({"compare_warn_mb": -1}).compare_warn_mb, 0.0)
         self.assertEqual(config.Config().compare_warn_mb, 10.0)
+
+    def test_open_in_new_window(self):
+        self.assertTrue(config.Config().open_in_new_window)
+        self.assertFalse(config.parse({"open_in_new_window": False}).open_in_new_window)

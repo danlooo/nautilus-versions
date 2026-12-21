@@ -4,6 +4,11 @@
 # Versions shown directly in the menu; the rest via "All versions…".
 max_menu_items = 15
 
+# Open a clicked version (and "All versions…") in a new window. false: in the
+# window the menu was opened from (falls back to a new window if Nautilus
+# offers no way to, e.g. versions other than 46).
+open_in_new_window = true
+
 # Seconds to remember the snapshot list of a btrfs subvolume, zfs dataset or restic mount.
 cache_seconds = 30
 

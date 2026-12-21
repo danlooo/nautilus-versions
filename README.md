@@ -24,7 +24,7 @@ With a mounted restic repository, a right-click can take up to a second while re
 
 ## Configuration
 
-Optional: copy [config.example.toml](config.example.toml) to `~/.config/nautilus-versions/config.toml`. It can add snapshot locations and set the number of menu entries or the diff tool for comparing. Restart Nautilus after changes.
+Optional: copy [config.example.toml](config.example.toml) to `~/.config/nautilus-versions/config.toml`. It can add snapshot locations, set the number of menu entries, the diff tool for comparing, and whether versions open in a new window (the default) or the current one. Restart Nautilus after changes.
 
 ## Contributing
 

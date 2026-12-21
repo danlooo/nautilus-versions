@@ -116,14 +116,48 @@ def _file_manager(method: str, uris: list[str]) -> None:
     )
 
 
-def reveal(version: Version) -> None:
-    """Open a folder version itself; show a file version selected in its folder."""
+def _open_in_active_window(uri: str) -> bool:
+    """Show ``uri`` in the Nautilus window the menu was opened from.
+
+    The extension runs inside Nautilus, and the window whose context menu was
+    just used is the active one. Nautilus (46) windows have a ``win.open-location``
+    action taking a URI: a folder is opened, a file is shown selected in its
+    folder. False if there is no such window or action (e.g. another version
+    of Nautilus); the caller then opens a new window instead."""
+    try:
+        import gi
+
+        gi.require_version("Gtk", "4.0")
+        from gi.repository import Gio, GLib, Gtk  # noqa: F401  (Gtk: wrap the application's windows)
+
+        app = Gio.Application.get_default()
+        window = app.get_active_window() if app is not None and hasattr(app, "get_active_window") else None
+        action = window.lookup_action("open-location") if window is not None else None
+        if action is None:
+            return False
+        action.activate(GLib.Variant("s", uri))
+        return True
+    except Exception as e:  # never break a click
+        log.warning("cannot open %s in the same window: %s", uri, e)
+        return False
+
+
+def _show(uri: str, is_dir: bool, new_window: bool) -> None:
+    if not new_window and _open_in_active_window(uri):
+        return
+    _file_manager("ShowFolders" if is_dir else "ShowItems", [uri])
+
+
+def reveal(version: Version, new_window: bool = True) -> None:
+    """Open a folder version itself; show a file version selected in its folder.
+
+    In a new window (default), or in the window the menu came from."""
     try:
         uri = Path(version.materialize()).as_uri() if version.materialize else version.uri
     except Exception as e:  # e.g. git failed to write the file
         log.warning("cannot open %s version from %s: %s", version.source, version.time, e)
         return
-    _file_manager("ShowFolders" if version.is_dir else "ShowItems", [uri])
+    _show(uri, version.is_dir, new_window)
 
 
 def launch(argv: list[str]) -> bool:
@@ -140,7 +174,7 @@ def launch(argv: list[str]) -> bool:
         return False
 
 
-def show_all(target_path: str, versions: list[Version]) -> None:
+def show_all(target_path: str, versions: list[Version], new_window: bool = True) -> None:
     """Open a folder with a symlink for each version."""
     folder = versions_folder(target_path, versions)
-    _file_manager("ShowFolders", [Path(folder).as_uri()])
+    _show(Path(folder).as_uri(), True, new_window)

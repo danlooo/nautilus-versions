@@ -33,6 +33,7 @@ def build(
     formats: DateFormats = DateFormats(),
     now: Optional[datetime] = None,
     on_compare: Optional[Callable[[], None]] = None,
+    new_window: bool = True,
 ) -> Nautilus.MenuItem:
     """"Versions ▸" with the newest ``max_items`` versions of each group.
 
@@ -56,7 +57,7 @@ def build(
     if any(len(group.versions) > max_items for group in groups):
         everything = [v for group in groups for v in group.versions]
         item = _item("All", _("All versions…"))
-        item.connect("activate", lambda _item: actions.show_all(target.path, everything))
+        item.connect("activate", lambda _item: actions.show_all(target.path, everything, new_window))
         submenu.append_item(item)
 
     now = now or datetime.now().astimezone()
@@ -66,7 +67,7 @@ def build(
         submenu.append_item(_item(f"Group{number}", group.title, sensitive=False))
         for version in group.versions[:max_items]:
             item = _item(f"Version{index}", format_label(version.time, now, formats=formats))
-            item.connect("activate", lambda _item, v=version: actions.reveal(v))
+            item.connect("activate", lambda _item, v=version: actions.reveal(v, new_window))
             submenu.append_item(item)
             index += 1
 

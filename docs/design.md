@@ -42,6 +42,7 @@ Versions  ▸  Compare…
 | Other filesystems without a supported backend (ext4, `/proc`, …), other URIs (`trash://`, `recent://`, …) | Nothing |
 
 - **Clicking a version** opens it in a new Nautilus window. A folder version opens the folder itself. A file version opens its parent folder with the file selected.
+  - With `open_in_new_window = false` it opens in the window the menu came from instead, also for "All versions…". The extension runs inside Nautilus, so that window is the application's active window; Nautilus 46 windows have a `win.open-location` action that takes a URI (a file is shown selected in its folder). Without such a window or action it falls back to a new window.
 - **"Compare…"** opens a small window listing "Current version" and every version, each with a checkbox. The current version and the newest version start ticked, and "Compare" works once exactly two are ticked. It opens them in a diff tool, older on the left.
   - Which tool: the config's `compare_tool`; if unset, the one `git difftool` is set up for (`diff.guitool`, then `diff.tool`, also a custom `difftool.<name>.cmd` that starts one of ours, read with `git config --list -z` with a 2 s timeout); if that isn't installed either, the first one installed of Meld, VS Code (`code --diff`), VSCodium, KDiff3. The button's tooltip names it.
   - No environment variable is used: there is no standard one for diff tools (`DIFFPROG` usually names a terminal tool such as `vim -d`), and git's setting is the one people actually configure.
@@ -176,7 +177,7 @@ Menu texts and labels follow the user's locale. Everything lives in this repo; t
 
 | Decision | Why |
 |---|---|
-| Open versions in a new window | Since Nautilus 43, extensions don't learn which window a right-click came from, and `FileManager1` has no "open here" or "open in tab". Same-window tools such as timeslider needed APIs that are now gone. snapshot-explorer and kio-snapshot also open new windows. A second window also leaves the original open for comparison and drag-back. |
+| Open versions in a new window | Since Nautilus 43, extensions don't learn which window a right-click came from, and `FileManager1` has no "open here" or "open in tab". Same-window tools such as timeslider needed APIs that are now gone. snapshot-explorer and kio-snapshot also open new windows. A second window also leaves the original open for comparison and drag-back. Still the default. A same-window option was added later: not through the extension API, which still doesn't name the window, but through the active window's `win.open-location` action (found with `gdbus call … org.gtk.Actions.DescribeAll` on `/org/gnome/Nautilus/window/1`). That action is Nautilus-internal, not a stable API, hence the fallback. |
 | Time from the filesystem, not folder names | Works whichever tool made the snapshot. Avoids ambiguous local-time names such as btrbk's `long` format during DST changes. |
 | Verify btrfs snapshots by `parent_uuid` | Generic layouts can be guessed safely, and foreign subvolumes are never shown. |
 | Dedupe by size and mtime | No file content is read, so the menu stays fast. Edge case: content changed with the mtime restored to its old value counts as identical. |

@@ -3,6 +3,7 @@ import tempfile
 import time
 import unittest
 from datetime import datetime, timezone
+from unittest import mock
 
 from nautilus_versions_lib import actions
 from nautilus_versions_lib.model import Version
@@ -69,3 +70,23 @@ class RevealTest(unittest.TestCase):
     def test_folder_is_opened_itself(self):
         actions.reveal(Version(datetime.now(timezone.utc), "file:///snap/etc", "t", None, is_dir=True))
         self.assertEqual(self.calls, [("ShowFolders", ["file:///snap/etc"])])
+
+    def test_same_window(self):
+        opened = []
+        with mock.patch.object(actions, "_open_in_active_window", lambda uri: opened.append(uri) or True):
+            actions.reveal(Version(datetime.now(timezone.utc), "file:///snap/etc/hosts", "t", None), new_window=False)
+        self.assertEqual((opened, self.calls), (["file:///snap/etc/hosts"], []))
+
+    def test_same_window_falls_back_to_new_window(self):
+        with mock.patch.object(actions, "_open_in_active_window", return_value=False):
+            actions.reveal(Version(datetime.now(timezone.utc), "file:///snap/etc", "t", None, is_dir=True),
+                           new_window=False)
+        self.assertEqual(self.calls, [("ShowFolders", ["file:///snap/etc"])])
+
+    def test_new_window_by_default_never_touches_the_window(self):
+        with mock.patch.object(actions, "_open_in_active_window") as here:
+            actions.reveal(Version(datetime.now(timezone.utc), "file:///snap/etc/hosts", "t", None))
+        here.assert_not_called()
+
+    def test_outside_nautilus_there_is_no_window(self):
+        self.assertFalse(actions._open_in_active_window("file:///snap/etc"))

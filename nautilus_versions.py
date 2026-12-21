@@ -125,6 +125,7 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
             return [menu.build(
                 target, groups, self.config.max_menu_items, formats,
                 on_compare=self._compare_action(target, groups, formats),
+                new_window=self.config.open_in_new_window,
             )]
         except Exception:  # never break Nautilus's context menu
             log.exception("failed to list versions")

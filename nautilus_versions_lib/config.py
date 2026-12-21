@@ -22,6 +22,8 @@ class Location:
 @dataclass(frozen=True)
 class Config:
     max_menu_items: int = 15
+    open_in_new_window: bool = True
+    """Open versions in a new window; False: in the window the menu came from."""
     locations: tuple[Location, ...] = ()
     backends: tuple[str, ...] = DEFAULT_BACKENDS
     cache_seconds: float = 30.0
@@ -67,6 +69,7 @@ def parse(data: dict) -> Config:
         )
     return Config(
         max_menu_items=max(1, int(data.get("max_menu_items", defaults.max_menu_items))),
+        open_in_new_window=bool(data.get("open_in_new_window", defaults.open_in_new_window)),
         locations=tuple(locations),
         backends=tuple(data.get("backends", defaults.backends)),
         cache_seconds=float(data.get("cache_seconds", defaults.cache_seconds)),
