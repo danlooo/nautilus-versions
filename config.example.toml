@@ -1,0 +1,16 @@
+# Copy to ~/.config/nautilus-versions/config.toml and restart Nautilus (nautilus -q).
+# Every setting is optional.
+
+# Versions shown directly in the menu; the rest via "All versions…".
+max_menu_items = 15
+
+# Seconds to remember the snapshot list of a subvolume.
+cache_seconds = 30
+
+# Extra places with snapshots, besides .snapshots/* and .snapshots/*/snapshot
+# next to the subvolume and its parent folders. `pattern` is a glob for the
+# snapshot folders inside `path` and may contain "/". Snapshots are only used
+# if btrfs confirms they were taken of the file's subvolume.
+# [[location]]
+# path = "/mnt/btr_pool/_btrbk_snap"
+# pattern = "home.*"

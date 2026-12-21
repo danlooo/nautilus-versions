@@ -1,0 +1,66 @@
+"""User configuration from ~/.config/nautilus-versions/config.toml."""
+
+from __future__ import annotations
+
+import os
+import tomllib
+from dataclasses import dataclass, field
+
+from . import log
+
+DEFAULT_BACKENDS = ("btrfs",)
+
+
+@dataclass(frozen=True)
+class Location:
+    """A folder with snapshots, and a glob for the snapshot folders inside it."""
+
+    path: str
+    pattern: str = "*"
+
+
+@dataclass(frozen=True)
+class Config:
+    max_menu_items: int = 15
+    locations: tuple[Location, ...] = ()
+    backends: tuple[str, ...] = DEFAULT_BACKENDS
+    cache_seconds: float = 30.0
+
+
+def default_path() -> str:
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    return os.path.join(base, "nautilus-versions", "config.toml")
+
+
+def load(path: str | None = None) -> Config:
+    path = path or default_path()
+    try:
+        with open(path, "rb") as f:
+            data = tomllib.load(f)
+    except FileNotFoundError:
+        return Config()
+    except (OSError, tomllib.TOMLDecodeError) as e:
+        log.warning("ignoring config %s: %s", path, e)
+        return Config()
+    return parse(data)
+
+
+def parse(data: dict) -> Config:
+    defaults = Config()
+    locations = []
+    for entry in data.get("location", []):
+        if not isinstance(entry, dict) or "path" not in entry:
+            log.warning("ignoring [[location]] without path: %r", entry)
+            continue
+        locations.append(
+            Location(
+                path=os.path.expanduser(str(entry["path"])),
+                pattern=str(entry.get("pattern", "*")),
+            )
+        )
+    return Config(
+        max_menu_items=max(1, int(data.get("max_menu_items", defaults.max_menu_items))),
+        locations=tuple(locations),
+        backends=tuple(data.get("backends", defaults.backends)),
+        cache_seconds=float(data.get("cache_seconds", defaults.cache_seconds)),
+    )

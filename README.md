@@ -1,0 +1,59 @@
+# nautilus-versions
+
+Open earlier versions of a file or folder from the Nautilus context menu, based on filesystem snapshots, whichever tool made them (btrbk, snapper, your own scripts). Successor of [nautilus-btrbk](https://github.com/danlooo/nautilus-btrbk), see [issue #2](https://github.com/danlooo/nautilus-btrbk/issues/2).
+
+```
+Versions  ▸  Today 09:52
+             Yesterday 18:00
+             Mon 18 Dec 18:00
+             20 Jul 2023 14:00
+             All versions…        (only if more than 15)
+```
+
+Clicking a version opens its snapshot folder in Nautilus with the file selected. "All versions…" opens a folder with one link per version. Right-clicking empty space in a folder shows versions of that folder.
+
+Only versions that differ (by size and modification time) from the current file and from each other are listed. Each one is labelled with the oldest snapshot that holds it, which is closest to when that content was written. Folders list every snapshot that contains them.
+
+## Requirements
+
+- Nautilus 43 or newer, with `python3-nautilus` (`sudo apt install python3-nautilus`)
+- btrfs, Linux 4.18 or newer. No root needed.
+
+## Install
+
+```
+make install
+nautilus -q
+```
+
+This copies `nautilus_versions.py` and `nautilus_versions_lib/` to `~/.local/share/nautilus-python/extensions/`. `make uninstall` removes them.
+
+## How snapshots are found
+
+For a file in btrfs subvolume `S`, the extension looks in `.snapshots/*` and `.snapshots/*/snapshot` (snapper) of `S` and of each folder above it, then in the locations from the config file. A folder counts as a snapshot only if btrfs reports that it is a subvolume whose `parent_uuid` is the uuid of `S`. Its creation time is used as the label, so folder names don't matter.
+
+Snapshots must be mounted and readable by you. snapper's `.snapshots` is readable by root only by default. Allow your user with snapper's `ALLOW_USERS` / `SYNC_ACL`, or with `setfacl`.
+
+## Configuration
+
+Optional: copy [config.example.toml](config.example.toml) to `~/.config/nautilus-versions/config.toml`. It can add snapshot locations and set the number of menu entries. Restart Nautilus after changes.
+
+The "All versions…" folders live in `$XDG_RUNTIME_DIR/nautilus-versions/`. They contain only symlinks. They are replaced on each use, removed after a day, and gone after logout.
+
+## Development
+
+```
+make test                               # unittest with /usr/bin/python3, no Nautilus needed
+NAUTILUS_VERSIONS_DEBUG=1 nautilus      # log lookups and timings
+```
+
+Code layout:
+
+- `nautilus_versions.py`: the Nautilus loader.
+- `nautilus_versions_lib/`: everything else.
+  - `backends/`: one module per kind of source.
+  - `registry.py`: says which backends are used.
+  - `menu.py`: builds the menu.
+  - `actions.py`: what a click does.
+
+A new source (zfs, sftp, git, …) is a class with `probe(target)` and `versions(target)` in `backends/`, plus one entry in `registry.FACTORIES`. Sources whose versions are not plain paths can set `Version.materialize` to produce a readable copy on demand.

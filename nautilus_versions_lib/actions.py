@@ -1,0 +1,124 @@
+"""What happens when a menu entry is clicked.
+
+Future actions (restore next to the original, compare with meld) go here.
+``gi`` is imported lazily so the folder helpers can be tested without it.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import shutil
+import time
+from pathlib import Path
+from typing import Iterable, Optional
+from urllib.parse import unquote, urlparse
+
+from . import log
+from .model import Version
+
+RUNTIME_SUBDIR = "nautilus-versions"
+MAX_FOLDER_AGE = 24 * 3600  # seconds
+
+
+# --- helpers without gi -------------------------------------------------------
+
+
+def local_path(version: Version) -> Optional[str]:
+    """A readable local path for a version, or None if it has none."""
+    if version.materialize is not None:
+        return version.materialize()
+    uri = urlparse(version.uri)
+    if uri.scheme == "file":
+        return unquote(uri.path)
+    return None
+
+
+def runtime_root() -> str:
+    """Per-user folder for listing folders (and later git temp copies).
+
+    $XDG_RUNTIME_DIR is a tmpfs that is emptied at logout and reboot."""
+    base = os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/{RUNTIME_SUBDIR}-{os.getuid()}"
+    return os.path.join(base, RUNTIME_SUBDIR)
+
+
+def versions_folder(target_path: str, versions: Iterable[Version], root: Optional[str] = None) -> str:
+    """(Re)create a folder with one symlink per version, named by date."""
+    root = root or runtime_root()
+    name = os.path.basename(target_path.rstrip("/")) or "root"
+    digest = hashlib.sha1(target_path.encode()).hexdigest()[:8]
+    folder = os.path.join(root, f"{name}-{digest}")
+
+    shutil.rmtree(folder, ignore_errors=True)  # only symlinks inside; rmtree does not follow them
+    os.makedirs(folder, mode=0o700)
+
+    for version in versions:
+        path = local_path(version)
+        if path is None:
+            continue
+        stem = f"{version.time.astimezone():%Y-%m-%d %H.%M} {name}"
+        link, n = os.path.join(folder, stem), 1
+        while os.path.lexists(link):
+            n += 1
+            link = os.path.join(folder, f"{stem} ({n})")
+        os.symlink(path, link)
+    return folder
+
+
+def cleanup_old_folders(root: Optional[str] = None, max_age: float = MAX_FOLDER_AGE, now: Optional[float] = None) -> None:
+    """Remove listing folders older than ``max_age`` seconds."""
+    root = root or runtime_root()
+    now = time.time() if now is None else now
+    try:
+        entries = list(os.scandir(root))
+    except FileNotFoundError:
+        return
+    for entry in entries:
+        try:
+            if entry.is_dir(follow_symlinks=False) and now - entry.stat(follow_symlinks=False).st_mtime > max_age:
+                shutil.rmtree(entry.path)
+        except OSError as e:
+            log.debug("cleanup of %s failed: %s", entry.path, e)
+
+
+# --- actions that talk to Nautilus ---------------------------------------------
+
+
+def _file_manager(method: str, uris: list[str]) -> None:
+    """Call org.freedesktop.FileManager1 (served by Nautilus itself).
+
+    Must be asynchronous: a synchronous call from Nautilus's main loop to its
+    own D-Bus service would block until timeout."""
+    from gi.repository import Gio, GLib
+
+    def done(connection, result, _data):
+        try:
+            connection.call_finish(result)
+        except GLib.Error as e:
+            log.warning("FileManager1.%s failed: %s", method, e.message)
+
+    Gio.bus_get_sync(Gio.BusType.SESSION, None).call(
+        "org.freedesktop.FileManager1",
+        "/org/freedesktop/FileManager1",
+        "org.freedesktop.FileManager1",
+        method,
+        GLib.Variant("(ass)", (uris, "")),
+        None,
+        Gio.DBusCallFlags.NONE,
+        -1,
+        None,
+        done,
+        None,
+    )
+
+
+def reveal(version: Version) -> None:
+    """Open a folder version itself; show a file version selected in its folder."""
+    uri = Path(version.materialize()).as_uri() if version.materialize else version.uri
+    _file_manager("ShowFolders" if version.is_dir else "ShowItems", [uri])
+
+
+def show_all(target_path: str, versions: list[Version]) -> None:
+    """Open a folder with a symlink for each version."""
+    folder = versions_folder(target_path, versions)
+    _file_manager("ShowFolders", [Path(folder).as_uri()])

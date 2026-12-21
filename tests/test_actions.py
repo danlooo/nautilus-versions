@@ -1,0 +1,71 @@
+import os
+import tempfile
+import time
+import unittest
+from datetime import datetime, timezone
+
+from nautilus_versions_lib import actions
+from nautilus_versions_lib.model import Version
+
+
+class VersionsFolderTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = self.tmp.name
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_symlinks_named_by_date(self):
+        when = datetime(2026, 12, 21, 9, 52, tzinfo=timezone.utc)
+        versions = [
+            Version(when, "file:///snap/a/my%20file.txt", "t", None),
+            Version(when, "file:///snap/b/my%20file.txt", "t", None),
+            Version(when, "sftp://host/x", "t", None),  # not local: skipped
+        ]
+        folder = actions.versions_folder("/home/u/my file.txt", versions, root=self.root)
+        names = sorted(os.listdir(folder))
+        stem = f"{when.astimezone():%Y-%m-%d %H.%M} my file.txt"
+        self.assertEqual(names, [stem, f"{stem} (2)"])
+        self.assertEqual(os.readlink(os.path.join(folder, stem)), "/snap/a/my file.txt")
+
+    def test_recreated_on_each_call(self):
+        v = Version(datetime.now(timezone.utc), "file:///x", "t", None)
+        folder = actions.versions_folder("/f", [v, v], root=self.root)
+        self.assertEqual(len(os.listdir(folder)), 2)
+        folder = actions.versions_folder("/f", [v], root=self.root)
+        self.assertEqual(len(os.listdir(folder)), 1)
+
+    def test_root_path_name(self):
+        folder = actions.versions_folder("/", [], root=self.root)
+        self.assertTrue(os.path.basename(folder).startswith("root-"))
+
+    def test_cleanup_removes_only_old_folders(self):
+        old = actions.versions_folder("/old", [], root=self.root)
+        new = actions.versions_folder("/new", [], root=self.root)
+        past = time.time() - 2 * actions.MAX_FOLDER_AGE
+        os.utime(old, (past, past))
+        actions.cleanup_old_folders(root=self.root)
+        self.assertFalse(os.path.exists(old))
+        self.assertTrue(os.path.exists(new))
+
+    def test_cleanup_without_root_folder(self):
+        actions.cleanup_old_folders(root=os.path.join(self.root, "missing"))
+
+
+class RevealTest(unittest.TestCase):
+    def setUp(self):
+        self.calls = []
+        self._orig = actions._file_manager
+        actions._file_manager = lambda method, uris: self.calls.append((method, uris))
+
+    def tearDown(self):
+        actions._file_manager = self._orig
+
+    def test_file_is_shown_selected_in_its_folder(self):
+        actions.reveal(Version(datetime.now(timezone.utc), "file:///snap/etc/hosts", "t", None))
+        self.assertEqual(self.calls, [("ShowItems", ["file:///snap/etc/hosts"])])
+
+    def test_folder_is_opened_itself(self):
+        actions.reveal(Version(datetime.now(timezone.utc), "file:///snap/etc", "t", None, is_dir=True))
+        self.assertEqual(self.calls, [("ShowFolders", ["file:///snap/etc"])])

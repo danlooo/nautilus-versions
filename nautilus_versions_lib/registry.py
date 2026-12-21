@@ -1,0 +1,39 @@
+"""Which backends are enabled, and the lookup that asks them."""
+
+from __future__ import annotations
+
+from typing import Callable, Optional
+
+from .backends import Backend
+from .backends.btrfs import BtrfsBackend
+from .config import Config
+from .dedupe import distinct
+from .model import Target, Version
+from . import log
+
+# Add zfs, sftp, git, ... here: name -> factory(config).
+FACTORIES: dict[str, Callable[[Config], Backend]] = {
+    "btrfs": lambda c: BtrfsBackend(locations=c.locations, cache_seconds=c.cache_seconds),
+}
+
+
+def build(config: Config) -> list[Backend]:
+    backends = []
+    for name in config.backends:
+        factory = FACTORIES.get(name)
+        if factory is None:
+            log.warning("unknown backend %r", name)
+            continue
+        backends.append(factory(config))
+    return backends
+
+
+def lookup(backends: list[Backend], target: Target) -> Optional[list[Version]]:
+    """Distinct versions, newest first.
+
+    None if no backend applies (hide the menu); [] if one applies but found
+    nothing ("No earlier versions"). The first backend that applies answers."""
+    for backend in backends:
+        if backend.probe(target):
+            return distinct(backend.versions(target), target.identity)
+    return None
