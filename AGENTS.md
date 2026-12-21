@@ -25,6 +25,7 @@ NAUTILUS_VERSIONS_DEBUG=1 nautilus   # log every lookup with its duration
 | `nautilus_versions.py` | Loader. A thin `MenuProvider` that never raises |
 | `nautilus_versions_lib/model.py` | `Target`, `Version` |
 | `nautilus_versions_lib/registry.py` | `FACTORIES`; `lookup()` = first backend whose `probe` succeeds, then dedupe |
+| `nautilus_versions_lib/i18n.py`, `labels.py`, `po/` | Our translations (`.po` read at runtime), Nautilus's date patterns, label formatting |
 | `nautilus_versions_lib/menu.py`, `actions.py` | Nautilus menu items; click actions through `org.freedesktop.FileManager1` |
 | `nautilus_versions_lib/backends/` | `btrfs.py`, `zfs.py`; `snapshot_dirs.py` (shared folder-snapshot helpers); `fs.py` (statfs, mountinfo) |
 | `tests/` | `unittest` modules; `registry` and `model` are covered through the backend tests; `menu.py` has no unit tests (needs `gi`) |
@@ -45,7 +46,10 @@ NAUTILUS_VERSIONS_DEBUG=1 nautilus   # log every lookup with its duration
   - Backends return timezone-aware `datetime`s (UTC is fine).
   - Take times from the filesystem, not from snapshot folder names.
   - Convert to local time only in `labels.py`, with `astimezone()` per value so each date gets its own daylight-saving offset.
-- **User-visible text:** translation is planned (see the design doc's Planned section). Keep menu texts and label patterns in `menu.py` and `labels.py`, as whole format strings with named fields (`"Today {time}"`), not concatenated pieces, so they can be wrapped for gettext later.
+- **User-visible text:** wrap every user-visible string in `i18n._("…")` as a whole phrase, not as pieces glued together.
+  - Add each new string to `nautilus_versions_lib/po/nautilus-versions.pot` and translate it in every `nautilus_versions_lib/po/*.po`. `tests/test_i18n.py` fails otherwise.
+  - Date labels come from Nautilus's catalog (`i18n.nautilus_date_formats`). Don't add date wording of our own.
+  - The test scans for `_("...")` with a plain string literal; keep it that way.
 - **Scope** (see the non-goals in the design doc):
   - No adapters for individual snapshot tools (no parsing of btrbk or snapper configs).
   - No snapshot management, no mounting, no reading backup repositories directly.

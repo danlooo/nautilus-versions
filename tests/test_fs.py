@@ -35,7 +35,7 @@ class FsTypeTest(unittest.TestCase):
             fs.fs_type("/nonexistent/path")
 
     def test_root_type_matches_mountinfo(self):
-        root = next(m for m in fs.parse_mountinfo(open("/proc/self/mountinfo").read()) if m.mountpoint == "/")
+        root = next(m for m in fs.parse_mountinfo(fs._read_mountinfo()) if m.mountpoint == "/")
         magic = {"btrfs": fs.BTRFS_SUPER_MAGIC, "zfs": fs.ZFS_SUPER_MAGIC}.get(root.fstype)
         if magic is None:
             self.skipTest(f"/ is {root.fstype}")

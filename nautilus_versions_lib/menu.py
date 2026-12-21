@@ -8,7 +8,8 @@ from typing import Optional
 from gi.repository import Nautilus
 
 from . import actions
-from .labels import format_label
+from .i18n import _
+from .labels import DateFormats, format_label
 from .model import Target, Version
 
 PREFIX = "NautilusVersions::"
@@ -21,29 +22,35 @@ def _item(name: str, label: str, sensitive: bool = True) -> Nautilus.MenuItem:
 def unavailable() -> Nautilus.MenuItem:
     """Shown instead of the submenu when several files are selected, or when
     there is no earlier version that differs from the current one."""
-    return _item("Unavailable", "Versions: not available", sensitive=False)
+    return _item("Unavailable", _("Versions: not available"), sensitive=False)
 
 
-def build(target: Target, versions: list[Version], max_items: int, now: Optional[datetime] = None) -> Nautilus.MenuItem:
+def build(
+    target: Target,
+    versions: list[Version],
+    max_items: int,
+    formats: DateFormats = DateFormats(),
+    now: Optional[datetime] = None,
+) -> Nautilus.MenuItem:
     """"Versions ▸" with the newest ``max_items`` versions.
 
     ``versions`` must already be distinct and sorted newest first."""
     if not versions:
         return unavailable()
 
-    top = _item("Versions", "Versions")
+    top = _item("Versions", _("Versions"))
     submenu = Nautilus.Menu()
     top.set_submenu(submenu)
 
     now = now or datetime.now().astimezone()
     for index, version in enumerate(versions[:max_items]):
-        item = _item(f"Version{index}", format_label(version.time, now))
+        item = _item(f"Version{index}", format_label(version.time, now, formats=formats))
         item.connect("activate", lambda _item, v=version: actions.reveal(v))
         submenu.append_item(item)
 
     if len(versions) > max_items:
         # The Nautilus 4 extension API has no separators.
-        item = _item("All", "All versions…")
+        item = _item("All", _("All versions…"))
         item.connect("activate", lambda _item: actions.show_all(target.path, versions))
         submenu.append_item(item)
 

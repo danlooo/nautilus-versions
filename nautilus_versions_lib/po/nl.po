@@ -1,0 +1,21 @@
+# Dutch translation of nautilus-versions.
+# Machine-translated with Claude; corrections by native speakers are welcome.
+msgid ""
+msgstr ""
+"Project-Id-Version: nautilus-versions\n"
+"Language: nl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. Context menu entry; opens a submenu with earlier versions of the file
+msgid "Versions"
+msgstr "Versies"
+
+#. Disabled context menu entry: no earlier versions, or several files selected
+msgid "Versions: not available"
+msgstr "Versies: niet beschikbaar"
+
+#. Last submenu entry; opens a folder with links to all versions
+msgid "All versions…"
+msgstr "Alle versies…"

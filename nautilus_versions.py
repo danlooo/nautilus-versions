@@ -9,10 +9,20 @@ import time
 import gi
 
 gi.require_version("Nautilus", "4.0")
-from gi.repository import GObject, Nautilus  # noqa: E402
+from gi.repository import Gio, GLib, GObject, Nautilus  # noqa: E402
 
-from nautilus_versions_lib import actions, config, log, menu, registry  # noqa: E402
+from nautilus_versions_lib import actions, config, i18n, log, menu, registry  # noqa: E402
 from nautilus_versions_lib.model import Target  # noqa: E402
+
+INTERFACE_SCHEMA = "org.gnome.desktop.interface"
+
+
+def _interface_settings():
+    """GNOME's interface settings, or None outside GNOME."""
+    source = Gio.SettingsSchemaSource.get_default()
+    if source is None or source.lookup(INTERFACE_SCHEMA, True) is None:
+        return None
+    return Gio.Settings.new(INTERFACE_SCHEMA)
 
 
 class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
@@ -20,7 +30,13 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
         super().__init__()
         self.config = config.load()
         self.backends = registry.build(self.config)
+        self.interface = _interface_settings()
         actions.cleanup_old_folders()
+
+    def _date_formats(self):
+        """Nautilus's translated date patterns, in GNOME's 12/24-hour clock format."""
+        clock_12h = self.interface is not None and self.interface.get_string("clock-format") == "12h"
+        return i18n.nautilus_date_formats(GLib.dgettext, clock_12h)
 
     def get_file_items(self, files):
         if not files:
@@ -71,7 +87,7 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
             )
             if versions is None:
                 return []
-            return [menu.build(target, versions, self.config.max_menu_items)]
+            return [menu.build(target, versions, self.config.max_menu_items, self._date_formats())]
         except Exception:  # never break Nautilus's context menu
             log.exception("failed to list versions")
             return []

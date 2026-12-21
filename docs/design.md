@@ -1,6 +1,6 @@
 # nautilus-versions: design
 
-Status: btrfs and zfs implemented; translations and versions of files inside btrfs snapshots are planned (see Planned). Background: [nautilus-btrbk#2](https://github.com/danlooo/nautilus-btrbk/issues/2).
+Status: btrfs, zfs and translations implemented; versions of files inside btrfs snapshots are planned (see Planned). Background: [nautilus-btrbk#2](https://github.com/danlooo/nautilus-btrbk/issues/2).
 
 ## Goal
 
@@ -18,9 +18,9 @@ Right-click a file or folder in Nautilus (43+) and open an earlier version of it
 ## User experience
 
 ```
-Versions  ▸  Today 09:52
+Versions  ▸  Today 9:52
              Yesterday 18:00
-             Mon 18 Dec 18:00
+             18 Dec 2026 18:00
              20 Jul 2023 14:00
              All versions…          (only if more than max_menu_items, default 15)
 ```
@@ -38,7 +38,7 @@ Versions  ▸  Today 09:52
   - The folder is recreated on each use.
   - Folders older than a day are deleted when the extension loads.
   - `$XDG_RUNTIME_DIR` itself is emptied at logout.
-- **Labels** use the time the snapshot was created, never the folder name. They are shown in local time with the daylight-saving rule of each date, so they match Nautilus's Modified column.
+- **Labels** use the time the snapshot was created, never the folder name. They are shown in local time with the daylight-saving rule of each date, in Nautilus's own date format and language (see Translations), so they match the Modified column. Older dates also show the time, which the Modified column leaves out, because a day can hold several snapshots.
 
 ## Architecture
 
@@ -88,6 +88,26 @@ Only `menu.py`, `actions.py` and the loader use `gi`. Everything else is plain P
 5. **Skipped:** bind mounts, and paths already inside a snapshot (dataset name containing `@`).
 6. **Cost:** zfs automounts each snapshot on first access, so the first right-click on a dataset with many snapshots is slower.
 
+## Translations
+
+Menu texts and labels follow the user's locale. Everything lives in this repo; there is no build step and no translation service.
+
+- **Date labels use Nautilus's own translations.** Nautilus marks its date patterns for translation (`src/nautilus-date-utilities.c`), and the extension runs inside the Nautilus process. So the loader looks them up with `GLib.dgettext("nautilus", …)` and passes them to `labels.py` as `DateFormats`.
+  - This gives the same wording as the Modified column in every language Nautilus ships. For example, German has `Today %-H:%M` → `Heute %-H:%M` and `%-e %b %Y` → `%-e. %b %Y` (checked in Nautilus 46's `de.po`).
+  - If a msgid changes in a later Nautilus version, the lookup returns the English pattern, so labels fall back to English instead of breaking.
+  - Patterns used: `Today %-H:%M`, `Yesterday %-H:%M` and `%-e %b %Y` followed by `%-H:%M`. The 12-hour variants are `Today %-I:%M %p`, `Yesterday %-I:%M %p` and `%-I:%M %p`.
+  - Nautilus has no pattern with a weekday, so older dates read "18 Dec 2026 18:00" rather than the "Mon 18 Dec 18:00" from the issue.
+  - Month names and AM/PM come from the C library via `strftime`, which follows the locale Nautilus sets at startup.
+- **12-hour or 24-hour clock** follows GNOME's `org.gnome.desktop.interface clock-format`, as Nautilus does. The loader reads it with `Gio.Settings`, so `labels.py` stays free of `gi`.
+- **Our own strings** are "Versions", "Versions: not available" and "All versions…".
+  - They are marked with `i18n._()`.
+  - Translations are `.po` files in `nautilus_versions_lib/po/`, read at runtime by a small parser in `i18n.py`. So there are no compiled `.mo` files and no `msgfmt` step, and `make install` copies the `.po` files.
+  - The language comes from `LANGUAGE`, `LC_ALL`, `LC_MESSAGES` or `LANG`, as in gettext. `de_AT` falls back to `de`, and anything else falls back to English.
+  - 21 languages ship: ar, cs, da, de, es, fi, fr, hu, it, ja, ko, nl, pl, pt, pt_BR, ru, sv, tr, uk, zh_CN and zh_TW. Claude translated them, as each file's header says. Corrections from native speakers come in as normal pull requests.
+  - `nautilus-versions.pot` is the template for new languages.
+  - A test fails if any string marked with `_()` is missing from the template or from any language.
+- **Not translated:** symlink names in the "All versions…" folder stay ISO-like (`YYYY-MM-DD HH.MM`), so they sort by time in any language. Log messages stay in English.
+
 ## Decisions
 
 | Decision | Why |
@@ -98,21 +118,10 @@ Only `menu.py`, `actions.py` and the loader use `gi`. Everything else is plain P
 | Dedupe by size and mtime | No file content is read, so the menu stays fast. Edge case: content changed with the mtime restored to its old value counts as identical. |
 | Flat menu, no per-version actions | Keeps the menu fast and simple. Actions such as restore belong to the snapshot window instead (see below). |
 | Menu entry stays visible but disabled | The user learns that the feature exists here but has nothing to show, rather than wondering why the entry disappeared. |
+| Translations live in the repo, machine-translated, no translation service | Three short strings don't justify a service. Dates come translated from Nautilus anyway. |
 | With several files selected, show "Versions: not available" only if a backend applies to the first file | Matches the single-file case: where one file gets no entry (USB stick, Trash, sftp, search results), two files get none either. Elsewhere a disabled entry would only add clutter. Only the first file is checked, so a mixed selection whose first file is on an unsupported filesystem shows nothing. That case is rare. |
 
 ## Planned
-
-### Translations
-
-Menu texts and labels follow the user's locale.
-
-- **Mechanism:** Python `gettext` with domain `nautilus-versions`, falling back to English. `.po` files go in `po/`. Compiled `.mo` files are installed with the package under `nautilus_versions_lib/locale/`, so a user install needs no system folders. Python picks the language from `LANGUAGE`/`LC_*`/`LANG` inside the Nautilus process.
-- **Strings:**
-  - "Versions", "Versions: not available" and "All versions…".
-  - The label patterns "Today {time}", "Yesterday {time}", "{weekday} {day} {month} {time}" and "{day} {month} {year} {time}". These are translatable patterns, so a language can change the word order and punctuation (German: "Mo., 14. Dez. 18:00").
-- **Weekday and month names:** taken from the C library via `strftime`, which follows the locale Nautilus sets at startup. This still needs checking with a non-English locale; only English locales were installed on the test machine.
-- **12-hour or 24-hour clock:** to match the Modified column, follow GNOME's `org.gnome.desktop.interface clock-format`. The loader reads it with `Gio.Settings` and passes it to `labels.py`, which stays free of `gi`.
-- **Not translated:** symlink names in the "All versions…" folder stay ISO-like (`YYYY-MM-DD HH.MM`), so they sort by time in any language.
 
 ### Versions of a file inside a btrfs snapshot
 
@@ -121,6 +130,7 @@ Right-clicking a file inside snapshot `X` lists the same file in the other snaps
 - **Detecting a snapshot:** `X` counts as a snapshot if its subvolume is read-only and has a `parent_uuid`. Both are in `GET_SUBVOL_INFO`: read-only is bit 0 of its `flags` (`BTRFS_ROOT_SUBVOL_RDONLY`, checked on btrbk snapshots). It is not `BTRFS_SUBVOL_RDONLY` (bit 1), which belongs to other ioctls. The read-only check matters: after a snapper rollback the live `/` is itself a snapshot with a `parent_uuid`, but it is writable and must keep listing its own snapshots. btrbk and snapper make read-only snapshots. Timeshift's are writable and would be treated as live subvolumes.
 - **Finding the siblings:** use the existing scan with `X.parent_uuid` as the key, starting from the ancestors of `X`. For `/.snapshots/root.X` the ancestor `/` yields `/.snapshots/*`. Remove `X` itself from the result. The cache key is already the uuid, so siblings share the cache entry with a lookup from the live subvolume.
 - **Missing original:** this works even if the original subvolume is not mounted or no longer exists, because only the snapshots' `parent_uuid` is compared.
+- **No "Current version" entry:** the menu lists only the other snapshots, not the live original. Decided to keep the menu limited to earlier versions.
 - **Dedupe:** against the right-clicked file, as usual.
 - **Reuse:** finding the original subvolume (an ancestor whose uuid equals `X.parent_uuid`) is the helper the planned Restore action also needs.
 - **zfs** can do the same later: inside `.zfs/snapshot/<name>` the dataset name contains `@`, and the siblings are the other folders in `.zfs/snapshot/`.
@@ -144,5 +154,4 @@ Right-clicking a file inside snapshot `X` lists the same file in the other snaps
 
 ## Open questions
 
-- Inside a snapshot, should the menu also list the live original as "Current version", so the user can get back to it?
-- Which languages ship first, and who maintains the translations?
+None at the moment.

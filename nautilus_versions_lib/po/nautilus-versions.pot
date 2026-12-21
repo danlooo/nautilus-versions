@@ -1,0 +1,21 @@
+# Template for nautilus-versions translations.
+# Copy to <language>.po (e.g. de.po, pt_BR.po), set Language and fill in msgstr.
+msgid ""
+msgstr ""
+"Project-Id-Version: nautilus-versions\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. Context menu entry; opens a submenu with earlier versions of the file
+msgid "Versions"
+msgstr ""
+
+#. Disabled context menu entry: no earlier versions, or several files selected
+msgid "Versions: not available"
+msgstr ""
+
+#. Last submenu entry; opens a folder with links to all versions
+msgid "All versions…"
+msgstr ""

@@ -11,6 +11,8 @@ install:
 	install -m 644 nautilus_versions.py $(EXTENSIONS)/
 	install -m 644 nautilus_versions_lib/*.py $(EXTENSIONS)/nautilus_versions_lib/
 	install -m 644 nautilus_versions_lib/backends/*.py $(EXTENSIONS)/nautilus_versions_lib/backends/
+	install -d $(EXTENSIONS)/nautilus_versions_lib/po
+	install -m 644 nautilus_versions_lib/po/*.po $(EXTENSIONS)/nautilus_versions_lib/po/
 	@echo "Restart Nautilus with: nautilus -q"
 
 uninstall:

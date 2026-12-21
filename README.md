@@ -3,9 +3,9 @@
 Open earlier versions of a file or folder from the Nautilus context menu, based on filesystem snapshots, whichever tool made them (btrbk, snapper, your own scripts). Successor of [nautilus-btrbk](https://github.com/danlooo/nautilus-btrbk), see [issue #2](https://github.com/danlooo/nautilus-btrbk/issues/2).
 
 ```
-Versions  ▸  Today 09:52
+Versions  ▸  Today 9:52
              Yesterday 18:00
-             Mon 18 Dec 18:00
+             18 Dec 2026 18:00
              20 Jul 2023 14:00
              All versions…        (only if more than 15)
 ```
@@ -13,6 +13,8 @@ Versions  ▸  Today 09:52
 Clicking a version opens its snapshot folder in Nautilus with the file selected. "All versions…" opens a folder with one link per version. Right-clicking empty space in a folder shows versions of that folder.
 
 Only versions that differ (by size and modification time) from the current file and from each other are listed. Each one is labelled with the oldest snapshot that holds it, which is closest to when that content was written. Folders list every snapshot that contains them.
+
+Dates use Nautilus's own format and translations, so they read like its Modified column, and the 12-/24-hour clock follows GNOME's setting. The menu entries are translated into 21 languages in [nautilus_versions_lib/po/](nautilus_versions_lib/po/). These are machine translations; corrections are welcome as pull requests.
 
 ## Requirements
 
