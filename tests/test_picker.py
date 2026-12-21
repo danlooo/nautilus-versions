@@ -60,14 +60,19 @@ class PickerTest(unittest.TestCase):
         finally:
             window.destroy()
 
-    def test_launch_failure_is_shown(self):
+    def test_launch_failure_is_shown_and_window_stays(self):
+        self.window.present()
         self.assertFalse(self.window.error.get_visible())
         with mock.patch.object(self.picker.actions, "launch", return_value=False):
             self.window.button.emit("clicked")
         self.assertEqual(self.window.error.get_label(), "Could not start Meld.")
+        self.assertTrue(self.window.get_visible())
+
+    def test_closes_after_launch(self):
+        self.window.present()
         with mock.patch.object(self.picker.actions, "launch", return_value=True):
             self.window.button.emit("clicked")
-        self.assertFalse(self.window.error.get_visible())
+        self.assertFalse(self.window.get_visible())
 
     def test_big_file_needs_confirmation(self):
         window = self.picker.ComparePicker("/home/f", self.choices, self.tool, warn_bytes=1000)
@@ -83,15 +88,17 @@ class PickerTest(unittest.TestCase):
                 self.assertIn(GLib.format_size(2_500_000_000), window.warning.get_label())
                 self.assertIn("Meld", window.warning.get_label())
                 self.assertEqual(window.button.get_label(), "Compare Anyway")
-                window.button.emit("clicked")
-                launch.assert_called_once()
                 # changing the selection asks again
                 window.checks[2].set_active(True)
                 window.checks[0].set_active(False)
                 self.assertFalse(window.warning.get_visible())
                 self.assertEqual(window.button.get_label(), "Compare")
                 window.button.emit("clicked")
-                self.assertEqual(launch.call_count, 1)
+                launch.assert_not_called()
+                self.assertEqual(size.call_count, 2)
+                # confirmed: starts the tool
+                window.button.emit("clicked")
+                launch.assert_called_once()
         finally:
             window.destroy()
 

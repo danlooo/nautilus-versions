@@ -43,7 +43,7 @@ Versions  ▸  Today 9:52
   - Without a suitable tool, the window says what to install and "Compare" stays disabled. If the tool fails to start, the window says so too.
   - Big files: if a picked file is at least `compare_warn_mb` (default 10 MB, 0 turns it off), the first click shows a warning with the size and the button turns into "Compare Anyway"; the second click starts the tool. Changing the selection asks again. Diff tools get slow or hang on big files; VS Code stops computing diffs above 50 MB by default (`diffEditor.maxFileSize`). The warning sits in the window rather than in a dialog because `Gtk.AlertDialog` needs GTK 4.10, newer than Nautilus 43's. Folders are not measured, since that means walking the whole tree.
   - Without the GTK 4 typelib the entry is hidden.
-  - The window stays open for further comparisons; Escape closes it.
+  - The window closes once the diff tool has started. It stays open to show a size warning or an error. Escape closes it.
 - **"All versions…"** creates `$XDG_RUNTIME_DIR/nautilus-versions/<name>-<hash>/` with one symlink per version, named `YYYY-MM-DD HH.MM <name>`, and opens it.
   - The folder is recreated on each use.
   - Folders older than a day are deleted when the extension loads.

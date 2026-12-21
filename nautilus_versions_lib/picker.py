@@ -125,8 +125,8 @@ class ComparePicker(Gtk.Window):
         if self._too_big(older, newer):
             return
         if actions.launch(self.tool.command(older.path, newer.path)):
-            self.error.set_visible(False)
-        else:
+            self.close()  # done; the diff tool takes over
+        else:  # stay open to show why
             self._show_error(_("Could not start {tool}.").format(tool=self.tool.title))
 
 
