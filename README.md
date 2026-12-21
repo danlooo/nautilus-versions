@@ -48,6 +48,8 @@ The "All versions…" folders live in `$XDG_RUNTIME_DIR/nautilus-versions/`. The
 
 ## Development
 
+See [docs/design.md](docs/design.md) for the design and the reasons behind it.
+
 ```
 make test                               # unittest with /usr/bin/python3, no Nautilus needed
 NAUTILUS_VERSIONS_DEBUG=1 nautilus      # log lookups and timings
