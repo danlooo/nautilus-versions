@@ -7,6 +7,7 @@ import os
 import re
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from unittest import mock
 
 from tests import live
@@ -180,7 +181,6 @@ class LoaderTest(unittest.TestCase):
 
 
     def test_groups_get_headings(self):
-        from datetime import datetime, timezone
 
         from nautilus_versions_lib import menu
         from nautilus_versions_lib.model import Target, Version
