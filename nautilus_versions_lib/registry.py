@@ -28,11 +28,16 @@ def build(config: Config) -> list[Backend]:
     return backends
 
 
+def applies(backends: list[Backend], target: Target) -> bool:
+    """Whether any backend could have versions of ``target`` (cheap)."""
+    return any(backend.probe(target) for backend in backends)
+
+
 def lookup(backends: list[Backend], target: Target) -> Optional[list[Version]]:
     """Distinct versions, newest first.
 
     None if no backend applies (hide the menu); [] if one applies but found
-    nothing ("No earlier versions"). The first backend that applies answers."""
+    nothing ("Versions: not available"). The first backend that applies answers."""
     for backend in backends:
         if backend.probe(target):
             return distinct(backend.versions(target), target.identity)

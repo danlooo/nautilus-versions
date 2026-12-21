@@ -23,29 +23,49 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
         actions.cleanup_old_folders()
 
     def get_file_items(self, files):
-        if len(files) != 1:
+        if not files:
             return []
+        if len(files) > 1:
+            return self._unavailable(files[0])
         return self._items(files[0])
 
     def get_background_items(self, folder):
         return self._items(folder)
 
+    @staticmethod
+    def _target(file_info):
+        """Target for a local file, or None."""
+        if file_info.get_uri_scheme() != "file":
+            return None
+        path = file_info.get_location().get_path()
+        if not path:
+            return None
+        try:
+            return Target.from_path(path)
+        except OSError:  # vanished or unreadable
+            return None
+
+    def _unavailable(self, file_info):
+        """Several files selected: a disabled entry where versions could exist."""
+        try:
+            target = self._target(file_info)
+            if target is None or not registry.applies(self.backends, target):
+                return []
+            return [menu.unavailable()]
+        except Exception:  # never break Nautilus's context menu
+            log.exception("failed to probe %s", file_info.get_uri())
+            return []
+
     def _items(self, file_info):
         try:
-            if file_info.get_uri_scheme() != "file":
-                return []
-            path = file_info.get_location().get_path()
-            if not path:
-                return []
             start = time.perf_counter()
-            try:
-                target = Target.from_path(path)
-            except OSError:  # vanished or unreadable
+            target = self._target(file_info)
+            if target is None:
                 return []
             versions = registry.lookup(self.backends, target)
             log.debug(
                 "%s: %s versions in %.1f ms",
-                path,
+                target.path,
                 "no backend" if versions is None else len(versions),
                 (time.perf_counter() - start) * 1e3,
             )

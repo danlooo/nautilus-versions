@@ -126,6 +126,12 @@ class BtrfsTest(unittest.TestCase):
         open(outside, "w").close()
         self.assertIsNone(registry.lookup([self.backend], Target.from_path(outside)))
 
+    def test_applies(self):
+        outside = os.path.join(self.root, "outside.txt")
+        open(outside, "w").close()
+        self.assertTrue(registry.applies([self.backend], Target.from_path(self.file)))
+        self.assertFalse(registry.applies([self.backend], Target.from_path(outside)))
+
     def test_no_versions(self):
         new = os.path.join(self.vol, "new.txt")
         open(new, "w").close()

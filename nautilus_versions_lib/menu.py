@@ -18,17 +18,22 @@ def _item(name: str, label: str, sensitive: bool = True) -> Nautilus.MenuItem:
     return Nautilus.MenuItem(name=PREFIX + name, label=label, sensitive=sensitive)
 
 
+def unavailable() -> Nautilus.MenuItem:
+    """Shown instead of the submenu when several files are selected, or when
+    there is no earlier version that differs from the current one."""
+    return _item("Unavailable", "Versions: not available", sensitive=False)
+
+
 def build(target: Target, versions: list[Version], max_items: int, now: Optional[datetime] = None) -> Nautilus.MenuItem:
     """"Versions ▸" with the newest ``max_items`` versions.
 
     ``versions`` must already be distinct and sorted newest first."""
+    if not versions:
+        return unavailable()
+
     top = _item("Versions", "Versions")
     submenu = Nautilus.Menu()
     top.set_submenu(submenu)
-
-    if not versions:
-        submenu.append_item(_item("None", "No earlier versions", sensitive=False))
-        return top
 
     now = now or datetime.now().astimezone()
     for index, version in enumerate(versions[:max_items]):
