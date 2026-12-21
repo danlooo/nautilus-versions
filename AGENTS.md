@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Nautilus extension (Python, nautilus-python 4.0, Nautilus 43+) that lists earlier versions of a file from git history, btrfs and zfs snapshots and mounted restic and borg repositories.
+Nautilus extension (Python, nautilus-python 4.0/4.1, Nautilus 43+) that lists earlier versions of a file from git history, btrfs and zfs snapshots and mounted restic and borg repositories.
 
 - [README.md](README.md) is the user documentation; [CONTRIBUTING.md](CONTRIBUTING.md) is for contributors.
 - [docs/design.md](docs/design.md) explains the design and the reasons behind it. Read it before changing behaviour.
@@ -14,7 +14,7 @@ make uninstall
 NAUTILUS_VERSIONS_DEBUG=1 nautilus   # log every lookup with its duration
 ```
 
-- **Python for Nautilus code:** use the system `/usr/bin/python3`. Only it has `gi` and the Nautilus 4.0 typelib, and a Python from conda/mamba on `PATH` does not.
+- **Python for Nautilus code:** use the system `/usr/bin/python3`. Only it has `gi` and the Nautilus 4.0 or 4.1 typelib, and a Python from conda/mamba on `PATH` does not.
 - **Python for tests:** they don't need `gi`, so any Python 3.11+ works. They use stdlib `unittest`, because pytest is not installed. Keep them runnable without pytest.
 - **Restarting Nautilus:** `nautilus -q` closes all of the user's Nautilus windows. Ask before running it.
 - **Live filesystem tests** (`tests/test_live_fs.py`, live part of `tests/test_loader.py`) skip unless `.github/scripts/setup-*.sh` prepared a filesystem and set `NV_LIVE_*`.

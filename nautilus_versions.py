@@ -9,7 +9,17 @@ from datetime import datetime
 
 import gi
 
-gi.require_version("Nautilus", "4.0")
+# Nautilus names its typelib after the extension API version: 4.0 on Ubuntu 24.04
+# (Nautilus 46), 4.1 on Fedora 45 (Nautilus 51). The menu provider API is the same.
+for _nautilus_version in ("4.0", "4.1"):
+    try:
+        gi.require_version("Nautilus", _nautilus_version)
+        break
+    except ValueError:
+        continue
+else:
+    raise ImportError("neither the Nautilus 4.0 nor the 4.1 typelib is installed")
+
 from gi.repository import Gio, GLib, GObject, Nautilus  # noqa: E402
 
 from nautilus_versions_lib import actions, compare, config, i18n, log, measure, menu, registry  # noqa: E402

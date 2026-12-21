@@ -15,7 +15,14 @@ from tests import live
 try:
     import gi
 
-    gi.require_version("Nautilus", "4.0")
+    for version in ("4.0", "4.1"):  # Ubuntu 24.04, Fedora 45
+        try:
+            gi.require_version("Nautilus", version)
+            break
+        except ValueError:
+            continue
+    else:
+        raise ValueError("no Nautilus 4.x typelib")
     gi.require_version("Gtk", "4.0")  # for the compare window; CI installs it
     from gi.repository import Gio, Gtk, Nautilus  # noqa: F401
 except (ImportError, ValueError):

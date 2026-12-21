@@ -8,7 +8,8 @@
 There are no pip dependencies. The Nautilus bindings need the system Python:
 
 ```sh
-sudo apt install python3-nautilus
+sudo apt install python3-nautilus     # Debian/Ubuntu
+sudo dnf install nautilus-python      # Fedora
 ```
 
 ## Commands

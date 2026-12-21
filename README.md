@@ -11,7 +11,7 @@ Supported backends: git, btrfs, zfs, restic and borg.
 
 nautilus-versions requires:
 
-- Nautilus 43 or newer, with `python3-nautilus` (`sudo apt install python3-nautilus`)
+- Nautilus 43 or newer, with the Nautilus Python bindings: `python3-nautilus` on Debian/Ubuntu (`sudo apt install python3-nautilus`) or `nautilus-python` on Fedora (`sudo dnf install nautilus-python`)
 - a git repository, btrfs (Linux 4.18 or newer), zfs, or a restic or borg repository mounted with `restic mount` or `borg mount`. No root needed.
 
 Install:

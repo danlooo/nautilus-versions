@@ -273,7 +273,7 @@ Right-clicking a file or folder inside snapshot `X` (or empty space in a folder 
 
 - `make test` runs `unittest` with `/usr/bin/python3`.
 - Backends are tested on real folder trees with faked filesystem calls: `subvol_info`, `stat`, `fs_type`, `find_mount` and `creation_times` are constructor parameters. git is tested on real temporary repositories with fixed commit times; git is on every CI runner, so this needs no VM setup.
-- `tests/test_loader.py` drives the real `NautilusVersionsExtension` with the Nautilus 4.0 bindings, when `python3-nautilus` is installed.
+- `tests/test_loader.py` drives the real `NautilusVersionsExtension` with the Nautilus 4 bindings (typelib 4.0 or 4.1), when `python3-nautilus` is installed.
 - A live test runs the real btrfs ioctl when `/` has readable snapshots.
 - **CI on real filesystems** (`.github/workflows/ci.yml`). A GitHub Ubuntu runner is a VM with passwordless `sudo`, so no nested VM is needed. Per backend, `.github/scripts/setup-<backend>.sh` prepares it: `setup-{btrfs,zfs}.sh` run as root. `setup-restic.sh` and `setup-borg.sh` make the same scenario with backups instead of snapshots in a local repository and mount it with `restic mount` or `borg mount`, as the runner user, because a FUSE mount is only visible to the user who mounted it:
   1. Create the filesystem in an image file.
