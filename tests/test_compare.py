@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 import subprocess
 
 from nautilus_versions_lib.compare import (
-    Choice, choices, find_tool, git_preference, git_tool, largest_file, missing_message, ordered, parse_git_config,
+    Choice, choices, find_tool, git_preference, git_tool, missing_message, ordered, parse_git_config,
 )
 from nautilus_versions_lib.labels import DateFormats
 from nautilus_versions_lib.model import Version
@@ -143,16 +143,3 @@ class GitTest(unittest.TestCase):
         self.assertIn(git_preference(), ("", "meld", "code", "codium", "kdiff3"))
 
 
-class LargestFileTest(unittest.TestCase):
-    def test_files_only_and_missing_ignored(self):
-        import os
-        import tempfile
-
-        with tempfile.TemporaryDirectory() as tmp:
-            small, big = os.path.join(tmp, "small"), os.path.join(tmp, "big")
-            with open(small, "wb") as f:
-                f.write(b"x" * 10)
-            with open(big, "wb") as f:
-                f.truncate(5000)
-            self.assertEqual(largest_file([small, big, tmp, os.path.join(tmp, "gone")]), 5000)
-            self.assertEqual(largest_file([tmp]), 0)

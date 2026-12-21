@@ -87,3 +87,23 @@ msgstr "Versie herstellen"
 #. Restore window: explanation above the list of versions
 msgid "Pick the version to copy back. It is placed next to the current one, which stays as it is."
 msgstr "Kies de versie die u wilt terugkopiëren. Ze komt naast de huidige, die blijft zoals ze is."
+
+#. Compare window: a chosen folder holds many files; keep {count} and {tool} as is
+msgid "A selected version holds many files ({count}). Comparing it can make {tool} slow or unresponsive."
+msgstr "Een gekozen versie bevat veel bestanden ({count}). Vergelijken kan {tool} traag maken of laten vastlopen."
+
+#. Restore: the chosen versions are big; keep {size} as is
+msgid "The selection is {size}. Copying it back can take a while."
+msgstr "De selectie is {size}. Terugkopiëren kan even duren."
+
+#. Restore: the chosen versions hold many files; keep {count} as is
+msgid "The selection holds many files ({count}). Copying it back can take a while."
+msgstr "De selectie bevat veel bestanden ({count}). Terugkopiëren kan even duren."
+
+#. Restore: button after the size warning
+msgid "Restore Anyway"
+msgstr "Toch herstellen"
+
+#. Restore: button that closes the warning without restoring
+msgid "Cancel"
+msgstr "Annuleren"

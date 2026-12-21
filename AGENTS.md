@@ -32,6 +32,7 @@ NAUTILUS_VERSIONS_DEBUG=1 nautilus   # log every lookup with its duration
 | `nautilus_versions_lib/registry.py` | `FACTORIES`; `lookup_groups()` = versions of every backend whose `probe` succeeds, one menu group per backend, deduped per group |
 | `nautilus_versions_lib/i18n.py`, `labels.py`, `po/` | Our translations (`.po` read at runtime), Nautilus's date patterns, label formatting |
 | `nautilus_versions_lib/menu.py`, `actions.py` | Nautilus menu items; click actions through `org.freedesktop.FileManager1`, launching tools |
+| `nautilus_versions_lib/measure.py` | Size and file count of a selection for the Compare and Restore warnings, walked with a limit and a 1 s budget (no `gi`) |
 | `nautilus_versions_lib/restore.py` | Restore: naming, `cp -a` to a temporary name, rename without replacing (no `gi`); `actions.restore` runs it in the background |
 | `nautilus_versions_lib/compare.py`, `picker.py` | Diff tools and the rows of the Compare and Restore windows (no `gi`); the GTK 4 windows |
 | `nautilus_versions_lib/backends/` | `git.py`, `btrfs.py`, `zfs.py`, `restic.py`, `borg.py` (a `restic mount` / `borg mount`, sharing `mounted.py`); `snapshot_dirs.py` (shared folder-snapshot helpers); `fs.py` (statfs, mountinfo) |

@@ -87,3 +87,23 @@ msgstr "Gendan version"
 #. Restore window: explanation above the list of versions
 msgid "Pick the version to copy back. It is placed next to the current one, which stays as it is."
 msgstr "Vælg den version, der skal kopieres tilbage. Den placeres ved siden af den nuværende, som forbliver uændret."
+
+#. Compare window: a chosen folder holds many files; keep {count} and {tool} as is
+msgid "A selected version holds many files ({count}). Comparing it can make {tool} slow or unresponsive."
+msgstr "En valgt version indeholder mange filer ({count}). Sammenligningen kan gøre {tool} langsom eller uden svar."
+
+#. Restore: the chosen versions are big; keep {size} as is
+msgid "The selection is {size}. Copying it back can take a while."
+msgstr "Markeringen er {size}. Det kan tage et stykke tid at kopiere den tilbage."
+
+#. Restore: the chosen versions hold many files; keep {count} as is
+msgid "The selection holds many files ({count}). Copying it back can take a while."
+msgstr "Markeringen indeholder mange filer ({count}). Det kan tage et stykke tid at kopiere den tilbage."
+
+#. Restore: button after the size warning
+msgid "Restore Anyway"
+msgstr "Gendan alligevel"
+
+#. Restore: button that closes the warning without restoring
+msgid "Cancel"
+msgstr "Annullér"

@@ -11,7 +11,7 @@ import gi
 gi.require_version("Nautilus", "4.0")
 from gi.repository import Gio, GLib, GObject, Nautilus  # noqa: E402
 
-from nautilus_versions_lib import actions, compare, config, i18n, log, menu, registry  # noqa: E402
+from nautilus_versions_lib import actions, compare, config, i18n, log, measure, menu, registry  # noqa: E402
 from nautilus_versions_lib.backends import fs  # noqa: E402
 from nautilus_versions_lib.model import Target  # noqa: E402
 
@@ -55,6 +55,7 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
             picker.open_picker(
                 target.path, compare.choices(target.path, groups, formats), tool, target.is_dir,
                 warn_bytes=int(self.config.compare_warn_mb * 1_000_000),
+                warn_files=self.config.compare_warn_files,
             )
 
         return open_window
@@ -67,10 +68,22 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
         def open_window():
             picker.open_restore(
                 target.path, compare.choices(target.path, groups, formats, current=False),
-                self.config.open_in_new_window,
+                self.config.open_in_new_window, *self._restore_limits(),
             )
 
         return open_window
+
+    def _restore_limits(self):
+        return int(self.config.restore_warn_mb * 1_000_000), self.config.restore_warn_files
+
+    def _restore_now(self, items):
+        """"Versions ▸ Restore" inside a snapshot: at once, unless the selection is big (then ask)."""
+        warn_bytes, warn_files = self._restore_limits()
+        size = measure.total([item.source for item in items], warn_bytes, warn_files) if picker else None
+        if size is None:
+            actions.restore(items, self.config.open_in_new_window)
+        else:
+            picker.confirm_restore(items, size, warn_bytes, self.config.open_in_new_window)
 
     def _date_formats(self):
         """Nautilus's translated date patterns, in GNOME's 12/24-hour clock format."""
@@ -97,7 +110,7 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
                     return []
                 paths.append(path)
             items = registry.restorables(self.backends, paths)
-            return [menu.restore(items, self.config.open_in_new_window)] if items else []
+            return [menu.restore(lambda: self._restore_now(items))] if items else []
         except Exception:  # never break Nautilus's context menu
             log.exception("failed to check for restore")
             return []

@@ -33,7 +33,13 @@ class Config:
     cache_seconds: float = 30.0
     compare_tool: str = ""
     compare_warn_mb: float = 10.0
-    """Ask before comparing a file at least this big (megabytes); 0 never asks."""
+    """Ask before comparing a version at least this big (megabytes); 0 never asks."""
+    compare_warn_files: int = 2000
+    """Ask before comparing a folder version with at least this many files; 0 never asks."""
+    restore_warn_mb: float = 1000.0
+    """Ask before restoring at least this many megabytes; 0 never asks."""
+    restore_warn_files: int = 10000
+    """Ask before restoring at least this many files; 0 never asks."""
     restic_host: str = ""
     """Host name of the restic snapshots to show; default: this machine's."""
     git_max_commits: int = 100
@@ -93,6 +99,9 @@ def parse(data: dict) -> Config:
         cache_seconds=float(data.get("cache_seconds", defaults.cache_seconds)),
         compare_tool=str(data.get("compare_tool", defaults.compare_tool)),
         compare_warn_mb=max(0.0, float(data.get("compare_warn_mb", defaults.compare_warn_mb))),
+        compare_warn_files=max(0, int(data.get("compare_warn_files", defaults.compare_warn_files))),
+        restore_warn_mb=max(0.0, float(data.get("restore_warn_mb", defaults.restore_warn_mb))),
+        restore_warn_files=max(0, int(data.get("restore_warn_files", defaults.restore_warn_files))),
         restic_host=str(data.get("restic_host", defaults.restic_host)),
         git_max_commits=max(1, int(data.get("git_max_commits", defaults.git_max_commits))),
         borg_archives=str(data.get("borg_archives", defaults.borg_archives)),

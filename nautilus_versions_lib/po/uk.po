@@ -87,3 +87,23 @@ msgstr "Відновити версію"
 #. Restore window: explanation above the list of versions
 msgid "Pick the version to copy back. It is placed next to the current one, which stays as it is."
 msgstr "Виберіть версію, яку слід скопіювати назад. Її буде розміщено поруч із поточною, яка залишиться без змін."
+
+#. Compare window: a chosen folder holds many files; keep {count} and {tool} as is
+msgid "A selected version holds many files ({count}). Comparing it can make {tool} slow or unresponsive."
+msgstr "Вибрана версія містить багато файлів ({count}). Порівняння може сповільнити {tool} або призвести до зависання."
+
+#. Restore: the chosen versions are big; keep {size} as is
+msgid "The selection is {size}. Copying it back can take a while."
+msgstr "Розмір вибраного — {size}. Копіювання назад може тривати деякий час."
+
+#. Restore: the chosen versions hold many files; keep {count} as is
+msgid "The selection holds many files ({count}). Copying it back can take a while."
+msgstr "Вибране містить багато файлів ({count}). Копіювання назад може тривати деякий час."
+
+#. Restore: button after the size warning
+msgid "Restore Anyway"
+msgstr "Все одно відновити"
+
+#. Restore: button that closes the warning without restoring
+msgid "Cancel"
+msgstr "Скасувати"

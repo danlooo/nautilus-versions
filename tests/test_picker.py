@@ -75,16 +75,18 @@ class PickerTest(unittest.TestCase):
         self.assertFalse(self.window.get_visible())
 
     def test_big_file_needs_confirmation(self):
-        window = self.picker.ComparePicker("/home/f", self.choices, self.tool, warn_bytes=1000)
+        from gi.repository import GLib
+
+        from nautilus_versions_lib.measure import Size
+
+        window = self.picker.ComparePicker("/home/f", self.choices, self.tool, warn_bytes=1000, warn_files=50)
         try:
-            with mock.patch.object(self.picker, "largest_file", return_value=2_500_000_000) as size, \
+            with mock.patch.object(self.picker.measure, "largest", return_value=Size(2_500_000_000, 1)) as size, \
                     mock.patch.object(self.picker.actions, "launch", return_value=True) as launch:
                 window.button.emit("clicked")
                 launch.assert_not_called()
-                size.assert_called_once_with(["/snap/2/f", "/home/f"])
+                size.assert_called_once_with(["/snap/2/f", "/home/f"], 1000, 50)
                 self.assertTrue(window.warning.get_visible())
-                from gi.repository import GLib
-
                 self.assertIn(GLib.format_size(2_500_000_000), window.warning.get_label())
                 self.assertIn("Meld", window.warning.get_label())
                 self.assertEqual(window.button.get_label(), "Compare Anyway")
@@ -102,17 +104,31 @@ class PickerTest(unittest.TestCase):
         finally:
             window.destroy()
 
-    def test_small_file_or_disabled_launches_at_once(self):
-        for warn_bytes, size in ((1000, 999), (0, 10**12)):
-            window = self.picker.ComparePicker("/home/f", self.choices, self.tool, warn_bytes=warn_bytes)
-            try:
-                with mock.patch.object(self.picker, "largest_file", return_value=size), \
-                        mock.patch.object(self.picker.actions, "launch", return_value=True) as launch:
-                    window.button.emit("clicked")
-                launch.assert_called_once()
-                self.assertFalse(window.warning.get_visible())
-            finally:
-                window.destroy()
+    def test_many_files_need_confirmation(self):
+        from nautilus_versions_lib.measure import Size
+
+        window = self.picker.ComparePicker("/home/f", self.choices, self.tool, warn_bytes=10**9, warn_files=2000)
+        try:
+            with mock.patch.object(self.picker.measure, "largest", return_value=Size(5000, 2000, complete=False)), \
+                    mock.patch.object(self.picker.actions, "launch", return_value=True) as launch:
+                window.button.emit("clicked")
+                launch.assert_not_called()
+                self.assertEqual(window.warning.get_label(),
+                                 "A selected version holds many files (2,000+). "
+                                 "Comparing it can make Meld slow or unresponsive.")
+        finally:
+            window.destroy()
+
+    def test_small_or_disabled_launches_at_once(self):
+        window = self.picker.ComparePicker("/home/f", self.choices, self.tool, warn_bytes=1000)
+        try:
+            with mock.patch.object(self.picker.measure, "largest", return_value=None), \
+                    mock.patch.object(self.picker.actions, "launch", return_value=True) as launch:
+                window.button.emit("clicked")
+            launch.assert_called_once()
+            self.assertFalse(window.warning.get_visible())
+        finally:
+            window.destroy()
 
     def test_group_headings_and_git_written_on_compare(self):
         from nautilus_versions_lib.compare import Choice
@@ -213,3 +229,71 @@ class RestorePickerTest(unittest.TestCase):
         restore.assert_not_called()
         self.assertEqual(self.window.error.get_label(), "Could not read the selected version.")
         self.assertTrue(self.window.get_visible())
+
+
+@unittest.skipUnless(DISPLAY, "needs GTK 4 and a display")
+class RestoreWarningTest(unittest.TestCase):
+    def setUp(self):
+        import os
+        import tempfile
+
+        from nautilus_versions_lib import picker
+        from nautilus_versions_lib.compare import Choice
+
+        self.picker = picker
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = os.path.join(tmp.name, "snap", "dir")
+        os.makedirs(self.folder)
+        for n in range(5):
+            with open(os.path.join(self.folder, f"{n}.txt"), "w") as f:
+                f.write("x" * 100)
+        self.choices = [Choice("Today 11:00", self.folder, NOW, "btrfs snapshots")]
+
+    def test_many_files_ask_first(self):
+        window = self.picker.RestorePicker("/home/dir", self.choices, warn_bytes=10**9, warn_files=5)
+        self.addCleanup(window.destroy)
+        window.present()
+        with mock.patch.object(self.picker.actions, "restore") as restore:
+            window.button.emit("clicked")
+            restore.assert_not_called()
+            self.assertEqual(window.warning.get_label(),
+                             "The selection holds many files (5). Copying it back can take a while.")
+            self.assertEqual(window.button.get_label(), "Restore Anyway")
+            window.button.emit("clicked")
+        restore.assert_called_once()
+        self.assertFalse(window.get_visible())
+
+    def test_big_asks_first(self):
+        from gi.repository import GLib
+
+        window = self.picker.RestorePicker("/home/dir", self.choices, warn_bytes=400, warn_files=0)
+        self.addCleanup(window.destroy)
+        with mock.patch.object(self.picker.actions, "restore") as restore:
+            window.button.emit("clicked")
+        restore.assert_not_called()
+        self.assertIn(GLib.format_size(500), window.warning.get_label())  # all 5 files of 100 bytes
+
+    def test_small_restores_at_once(self):
+        window = self.picker.RestorePicker("/home/dir", self.choices, warn_bytes=10**9, warn_files=1000)
+        self.addCleanup(window.destroy)
+        with mock.patch.object(self.picker.actions, "restore") as restore:
+            window.button.emit("clicked")
+        restore.assert_called_once()
+
+    def test_confirm_window(self):
+        from nautilus_versions_lib.measure import Size
+        from nautilus_versions_lib.restore import Restorable
+
+        items = [Restorable(self.folder, "/home/dir")]
+        window = self.picker.ConfirmRestore(items, self.picker.restore_warning(Size(3 * 10**9, 7), 10**9))
+        self.addCleanup(window.destroy)
+        window.present()
+        with mock.patch.object(self.picker.actions, "restore") as restore:
+            window.cancel.emit("clicked")
+        restore.assert_not_called()
+        self.assertFalse(window.get_visible())
+        window.present()
+        with mock.patch.object(self.picker.actions, "restore") as restore:
+            window.button.emit("clicked")
+        restore.assert_called_once_with(items, True)

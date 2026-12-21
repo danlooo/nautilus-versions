@@ -38,6 +38,12 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(config.parse({"compare_warn_mb": -1}).compare_warn_mb, 0.0)
         self.assertEqual(config.Config().compare_warn_mb, 10.0)
 
+    def test_warnings_for_many_files(self):
+        c = config.Config()
+        self.assertEqual((c.compare_warn_files, c.restore_warn_mb, c.restore_warn_files), (2000, 1000.0, 10000))
+        c = config.parse({"compare_warn_files": 0, "restore_warn_mb": 50, "restore_warn_files": -3})
+        self.assertEqual((c.compare_warn_files, c.restore_warn_mb, c.restore_warn_files), (0, 50.0, 0))
+
     def test_open_with(self):
         self.assertEqual(config.Config().open_with, "nautilus")
         self.assertEqual(config.parse({"open_with": "xdg-open"}).open_with, "xdg-open")

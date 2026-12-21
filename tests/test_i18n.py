@@ -82,6 +82,10 @@ class CompletenessTest(unittest.TestCase):
             "Restore", "Copy back to where it came from, without replacing anything", "Could not restore {name}",
             "Restore…", "Restore Version",
             "Pick the version to copy back. It is placed next to the current one, which stays as it is.",
+            "A selected version holds many files ({count}). Comparing it can make {tool} slow or unresponsive.",
+            "The selection is {size}. Copying it back can take a while.",
+            "The selection holds many files ({count}). Copying it back can take a while.",
+            "Restore Anyway", "Cancel",
         })
 
     def test_every_po_translates_every_string(self):

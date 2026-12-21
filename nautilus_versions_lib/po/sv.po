@@ -87,3 +87,23 @@ msgstr "Återställ version"
 #. Restore window: explanation above the list of versions
 msgid "Pick the version to copy back. It is placed next to the current one, which stays as it is."
 msgstr "Välj versionen som ska kopieras tillbaka. Den placeras bredvid den nuvarande, som förblir oförändrad."
+
+#. Compare window: a chosen folder holds many files; keep {count} and {tool} as is
+msgid "A selected version holds many files ({count}). Comparing it can make {tool} slow or unresponsive."
+msgstr "En vald version innehåller många filer ({count}). Jämförelsen kan göra {tool} långsamt eller låsa det."
+
+#. Restore: the chosen versions are big; keep {size} as is
+msgid "The selection is {size}. Copying it back can take a while."
+msgstr "Markeringen är {size}. Det kan ta en stund att kopiera tillbaka den."
+
+#. Restore: the chosen versions hold many files; keep {count} as is
+msgid "The selection holds many files ({count}). Copying it back can take a while."
+msgstr "Markeringen innehåller många filer ({count}). Det kan ta en stund att kopiera tillbaka den."
+
+#. Restore: button after the size warning
+msgid "Restore Anyway"
+msgstr "Återställ ändå"
+
+#. Restore: button that closes the warning without restoring
+msgid "Cancel"
+msgstr "Avbryt"

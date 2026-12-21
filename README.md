@@ -1,6 +1,7 @@
 # nautilus-versions
 
-This extension for Nautilus (GNOME Files) adds a context menu entry called Versions to view and compare all distinct versions of files and directories.
+This extension for Nautilus (GNOME Files) adds a context menu entry called Versions to files and directories.
+One can see, compare, and restore files.
 Supported backends: git, btrfs, zfs, restic and borg.
 
 <img height="300" alt="image" src="https://github.com/user-attachments/assets/cea1ba1f-9b33-4e40-b00e-10ca7061e6e1" />
@@ -28,7 +29,7 @@ With a mounted restic or borg repository, a right-click can take up to a second 
 
 ## Configuration
 
-Optional: copy [config.example.toml](config.example.toml) to `~/.config/nautilus-versions/config.toml`. It can add snapshot locations, set the number of menu entries, the diff tool for comparing, what a click on a version opens it with (Nautilus by default, `xdg-open` or any command), and whether Nautilus opens it in a new window (the default) or the current one. Restart Nautilus after changes.
+Optional: copy [config.example.toml](config.example.toml) to `~/.config/nautilus-versions/config.toml`. It can add snapshot locations, set the number of menu entries, the diff tool for comparing, when to ask before comparing or restoring many or big files, what a click on a version opens it with (Nautilus by default, `xdg-open` or any command), and whether Nautilus opens it in a new window (the default) or the current one. Restart Nautilus after changes.
 
 ## Contributing
 

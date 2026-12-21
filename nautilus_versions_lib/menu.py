@@ -12,7 +12,6 @@ from .i18n import _
 from .labels import DateFormats, format_label
 from .model import Target
 from .registry import Group
-from .restore import Restorable
 
 PREFIX = "NautilusVersions::"
 
@@ -27,7 +26,7 @@ def unavailable() -> Nautilus.MenuItem:
     return _item("Unavailable", _("Versions: not available"), sensitive=False)
 
 
-def restore(items: list[Restorable], new_window: bool = True) -> Nautilus.MenuItem:
+def restore(on_restore: Callable[[], None]) -> Nautilus.MenuItem:
     """"Versions ▸ Restore" for files and folders inside a snapshot or backup: copies them back.
 
     Under "Versions", like "Restore…" for live files, so it reads as restoring a version."""
@@ -35,7 +34,7 @@ def restore(items: list[Restorable], new_window: bool = True) -> Nautilus.MenuIt
     submenu = Nautilus.Menu()
     top.set_submenu(submenu)
     item = _item("Restore", _("Restore"), tip=_("Copy back to where it came from, without replacing anything"))
-    item.connect("activate", lambda _item: actions.restore(items, new_window))
+    item.connect("activate", lambda _item: on_restore())
     submenu.append_item(item)
     return top
 

@@ -87,3 +87,23 @@ msgstr "恢复版本"
 #. Restore window: explanation above the list of versions
 msgid "Pick the version to copy back. It is placed next to the current one, which stays as it is."
 msgstr "选择要复制回来的版本。它会放在当前版本旁边，当前版本保持不变。"
+
+#. Compare window: a chosen folder holds many files; keep {count} and {tool} as is
+msgid "A selected version holds many files ({count}). Comparing it can make {tool} slow or unresponsive."
+msgstr "所选版本包含大量文件（{count}）。比较它可能会让 {tool} 变慢或无响应。"
+
+#. Restore: the chosen versions are big; keep {size} as is
+msgid "The selection is {size}. Copying it back can take a while."
+msgstr "所选内容大小为 {size}。复制回来可能需要一些时间。"
+
+#. Restore: the chosen versions hold many files; keep {count} as is
+msgid "The selection holds many files ({count}). Copying it back can take a while."
+msgstr "所选内容包含大量文件（{count}）。复制回来可能需要一些时间。"
+
+#. Restore: button after the size warning
+msgid "Restore Anyway"
+msgstr "仍然恢复"
+
+#. Restore: button that closes the warning without restoring
+msgid "Cancel"
+msgstr "取消"

@@ -87,3 +87,23 @@ msgstr "バージョンを復元"
 #. Restore window: explanation above the list of versions
 msgid "Pick the version to copy back. It is placed next to the current one, which stays as it is."
 msgstr "コピーして戻すバージョンを選んでください。現在のものの隣に置かれ、現在のものはそのまま残ります。"
+
+#. Compare window: a chosen folder holds many files; keep {count} and {tool} as is
+msgid "A selected version holds many files ({count}). Comparing it can make {tool} slow or unresponsive."
+msgstr "選択したバージョンには多くのファイル ({count}) があります。比較すると {tool} が遅くなったり応答しなくなったりすることがあります。"
+
+#. Restore: the chosen versions are big; keep {size} as is
+msgid "The selection is {size}. Copying it back can take a while."
+msgstr "選択範囲のサイズは {size} です。コピーして戻すのに時間がかかることがあります。"
+
+#. Restore: the chosen versions hold many files; keep {count} as is
+msgid "The selection holds many files ({count}). Copying it back can take a while."
+msgstr "選択範囲には多くのファイル ({count}) があります。コピーして戻すのに時間がかかることがあります。"
+
+#. Restore: button after the size warning
+msgid "Restore Anyway"
+msgstr "それでも復元"
+
+#. Restore: button that closes the warning without restoring
+msgid "Cancel"
+msgstr "キャンセル"

@@ -87,3 +87,23 @@ msgstr "Palauta versio"
 #. Restore window: explanation above the list of versions
 msgid "Pick the version to copy back. It is placed next to the current one, which stays as it is."
 msgstr "Valitse takaisin kopioitava versio. Se sijoitetaan nykyisen viereen, joka pysyy ennallaan."
+
+#. Compare window: a chosen folder holds many files; keep {count} and {tool} as is
+msgid "A selected version holds many files ({count}). Comparing it can make {tool} slow or unresponsive."
+msgstr "Valitussa versiossa on paljon tiedostoja ({count}). Vertailu voi hidastaa tai jumittaa sovelluksen {tool}."
+
+#. Restore: the chosen versions are big; keep {size} as is
+msgid "The selection is {size}. Copying it back can take a while."
+msgstr "Valinnan koko on {size}. Takaisin kopioiminen voi kestää jonkin aikaa."
+
+#. Restore: the chosen versions hold many files; keep {count} as is
+msgid "The selection holds many files ({count}). Copying it back can take a while."
+msgstr "Valinnassa on paljon tiedostoja ({count}). Takaisin kopioiminen voi kestää jonkin aikaa."
+
+#. Restore: button after the size warning
+msgid "Restore Anyway"
+msgstr "Palauta silti"
+
+#. Restore: button that closes the warning without restoring
+msgid "Cancel"
+msgstr "Peru"

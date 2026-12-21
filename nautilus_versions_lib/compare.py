@@ -5,7 +5,6 @@ from __future__ import annotations
 import os
 import shlex
 import shutil
-import stat as stat_module
 import subprocess
 from dataclasses import dataclass, field, replace
 from datetime import datetime
@@ -102,21 +101,6 @@ def git_preference(run: Callable[..., subprocess.CompletedProcess] = subprocess.
     if result.returncode != 0:
         return ""
     return git_tool(parse_git_config(result.stdout))
-
-
-def largest_file(paths: list[str], stat: Callable[[str], os.stat_result] = os.stat) -> int:
-    """Size in bytes of the biggest regular file among ``paths``.
-
-    Folders count as 0: measuring them would mean walking the whole tree."""
-    biggest = 0
-    for path in paths:
-        try:
-            st = stat(path)
-        except OSError:
-            continue
-        if stat_module.S_ISREG(st.st_mode):
-            biggest = max(biggest, st.st_size)
-    return biggest
 
 
 def missing_message(folders: bool) -> str:

@@ -119,6 +119,17 @@ class LoaderTest(unittest.TestCase):
         items = restore.call_args.args[0]
         self.assertEqual([(r.source, r.original) for r in items], [(a, "/live/a.txt")])
 
+        # many files: ask first
+        from nautilus_versions_lib import config
+
+        self.ext.config = config.Config(restore_warn_files=2)
+        with mock.patch("nautilus_versions_lib.actions.restore") as restore, \
+                mock.patch("nautilus_versions.picker.confirm_restore") as confirm:
+            self.ext.get_file_items([FileInfo(a), FileInfo(b)])[0].props.menu.get_items()[0].activate()
+        restore.assert_not_called()
+        [(items, size, _warn_bytes, _new_window)] = [c.args for c in confirm.call_args_list]
+        self.assertEqual((len(items), size.files), (2, 2))
+
     def test_translated_menu_text(self):
         from nautilus_versions_lib import menu
 

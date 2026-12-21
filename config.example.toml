@@ -26,9 +26,17 @@ cache_seconds = 30
 # installed one, in that order. Folders need meld or kdiff3.
 # compare_tool = "meld"
 
-# Ask for confirmation before comparing a file of at least this many megabytes
-# (diff tools get slow on big files). 0 never asks. Folders are not measured.
+# Ask for confirmation before comparing a version of at least this many
+# megabytes, or a folder version with at least this many files (diff tools get
+# slow on big files and big trees). 0 never asks.
 compare_warn_mb = 10
+compare_warn_files = 2000
+
+# Ask for confirmation before restoring at least this many megabytes or files.
+# 0 never asks. Folders are counted for at most 1 s; if that is not enough,
+# the copy would be slow too, so it asks.
+restore_warn_mb = 1000
+restore_warn_files = 10000
 
 # Sources to ask. Every one that applies to a file answers. The menu shows
 # one group per source, in this order, headed "git commits", "btrfs snapshots",

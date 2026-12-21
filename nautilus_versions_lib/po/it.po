@@ -87,3 +87,23 @@ msgstr "Ripristina versione"
 #. Restore window: explanation above the list of versions
 msgid "Pick the version to copy back. It is placed next to the current one, which stays as it is."
 msgstr "Scegli la versione da ricopiare. Viene messa accanto a quella attuale, che resta invariata."
+
+#. Compare window: a chosen folder holds many files; keep {count} and {tool} as is
+msgid "A selected version holds many files ({count}). Comparing it can make {tool} slow or unresponsive."
+msgstr "Una versione selezionata contiene molti file ({count}). Il confronto può rallentare o bloccare {tool}."
+
+#. Restore: the chosen versions are big; keep {size} as is
+msgid "The selection is {size}. Copying it back can take a while."
+msgstr "La selezione occupa {size}. Ricopiarla può richiedere un po' di tempo."
+
+#. Restore: the chosen versions hold many files; keep {count} as is
+msgid "The selection holds many files ({count}). Copying it back can take a while."
+msgstr "La selezione contiene molti file ({count}). Ricopiarla può richiedere un po' di tempo."
+
+#. Restore: button after the size warning
+msgid "Restore Anyway"
+msgstr "Ripristina comunque"
+
+#. Restore: button that closes the warning without restoring
+msgid "Cancel"
+msgstr "Annulla"
