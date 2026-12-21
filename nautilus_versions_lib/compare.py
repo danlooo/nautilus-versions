@@ -29,17 +29,25 @@ class DiffTool:
     """Whether it can compare folders."""
     executable: str = ""
     """Resolved path, set by ``find_tool``."""
+    label_options: tuple[str, ...] = ()
+    """Options naming the left and the right side; empty if the tool has none (VS Code)."""
 
-    def command(self, older: str, newer: str) -> list[str]:
-        return [self.executable or self.name, *self.args, older, newer]
+    def command(self, older: str, newer: str, labels: Optional[tuple[str, str]] = None) -> list[str]:
+        """Older on the left as the base, newer on the right, as in ``git diff``."""
+        named = []
+        if labels and self.label_options:
+            for option, label in zip(self.label_options, labels):
+                named += [option, label]
+        return [self.executable or self.name, *self.args, *named, older, newer]
 
 
 # In order of preference: dedicated diff tools first; they also compare folders.
 TOOLS: tuple[DiffTool, ...] = (
-    DiffTool("meld", "Meld", (), folders=True),
+    # Meld shows labels above each pane for files, and in the tab and window title for folders.
+    DiffTool("meld", "Meld", (), folders=True, label_options=("--label", "--label")),
     DiffTool("code", "Visual Studio Code", ("--diff",), folders=False),
     DiffTool("codium", "VSCodium", ("--diff",), folders=False),
-    DiffTool("kdiff3", "KDiff3", (), folders=True),
+    DiffTool("kdiff3", "KDiff3", (), folders=True, label_options=("--L1", "--L2")),
 )
 
 
@@ -157,6 +165,7 @@ def choices(
     tz=None,
     current: bool = True,
     current_label: Optional[str] = None,
+    current_time: Optional[datetime] = None,
 ) -> list[Choice]:
     """The current file first (unless ``current`` is False), then each group's
     versions as given (newest first).
@@ -164,8 +173,10 @@ def choices(
     Nothing is written here: git versions get their file only when picked.
     ``tz`` is for tests; labels use local time by default, like the menu."""
     now = now or datetime.now().astimezone()
+    # Inside a snapshot the target is itself a version: its snapshot's label and
+    # time, so it sorts by when it was taken, not as the newest.
     label = current_label or _("Current version")
-    result = [Choice(label, target_path, now)] if current else []
+    result = [Choice(label, target_path, current_time or now)] if current else []
     for group in groups:
         for version in group.versions:
             label = format_label(version.time, now, tz, formats)
@@ -181,3 +192,13 @@ def choices(
 def ordered(a: Choice, b: Choice) -> tuple[Choice, Choice]:
     """Older first: diff tools show the left side as the old one."""
     return (a, b) if a.time <= b.time else (b, a)
+
+
+def side_labels(older: Choice, newer: Choice) -> tuple[str, str]:
+    """Pane names for the diff tool: "Older: 21 Dec 9:52 (btrfs snapshots)", "Newer: Current version"."""
+
+    def name(choice: Choice) -> str:
+        return f"{choice.label} ({choice.group})" if choice.group else choice.label
+
+    return (_("Older: {version}").format(version=name(older)),
+            _("Newer: {version}").format(version=name(newer)))

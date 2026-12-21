@@ -86,6 +86,7 @@ class CompletenessTest(unittest.TestCase):
             "The selection is {size}. Copying it back can take a while.",
             "The selection holds many files ({count}). Copying it back can take a while.",
             "Restore Anyway", "Cancel",
+            "Older: {version}", "Newer: {version}",
         })
 
     def test_every_po_translates_every_string(self):

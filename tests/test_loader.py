@@ -281,6 +281,10 @@ class LiveLoaderTest(LoaderTest):
         # the right-clicked copy first, by its snapshot's time, not as "Current version"
         self.assertEqual(choices[0].path, inside)
         self.assertTrue(LABEL.match(choices[0].label), choices[0].label)
+        # sorted by its snapshot's time (data.3, after data.1), not as "now"
+        data1 = next(c for c in choices[1:] if "/data.1/" in c.path)
+        self.assertLess(data1.time, choices[0].time)
+        self.assertLess(choices[0].time, datetime.now(timezone.utc))
 
     def test_not_available(self):
         expected = [("Versions: not available", False, None)]

@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 import subprocess
 
 from nautilus_versions_lib.compare import (
-    Choice, choices, find_tool, git_preference, git_tool, missing_message, ordered, parse_git_config,
+    Choice, choices, find_tool, git_preference, git_tool, missing_message, ordered, parse_git_config, side_labels,
 )
 from nautilus_versions_lib.labels import DateFormats
 from nautilus_versions_lib.model import Version
@@ -40,6 +40,24 @@ class FindToolTest(unittest.TestCase):
     def test_command(self):
         tool = find_tool(False, which=installed("code"))
         self.assertEqual(tool.command("/old", "/new"), ["/usr/bin/code", "--diff", "/old", "/new"])
+        # VS Code can't name its panes: labels are left out
+        self.assertEqual(tool.command("/old", "/new", ("Older: a", "Newer: b")),
+                         ["/usr/bin/code", "--diff", "/old", "/new"])
+
+    def test_labels_name_old_left_and_new_right(self):
+        labels = ("Older: 21 Dec 9:52 (btrfs snapshots)", "Newer: Current version")
+        meld = find_tool(True, "meld", which=installed("meld"))
+        self.assertEqual(meld.command("/old", "/new", labels), [
+            "/usr/bin/meld", "--label", labels[0], "--label", labels[1], "/old", "/new"])
+        kdiff3 = find_tool(True, "kdiff3", which=installed("kdiff3"))
+        self.assertEqual(kdiff3.command("/old", "/new", labels), [
+            "/usr/bin/kdiff3", "--L1", labels[0], "--L2", labels[1], "/old", "/new"])
+
+    def test_side_labels(self):
+        older = Choice("21 Dec 9:52", "/snap/f", NOW - timedelta(hours=3), "btrfs snapshots")
+        newer = Choice("Current version", "/home/f", NOW)
+        self.assertEqual(side_labels(*ordered(newer, older)),
+                         ("Older: 21 Dec 9:52 (btrfs snapshots)", "Newer: Current version"))
 
 
 class ChoicesTest(unittest.TestCase):
@@ -53,6 +71,17 @@ class ChoicesTest(unittest.TestCase):
         self.assertEqual([c.label for c in result], ["Current version", "Today 11:00", "18 Dec 2026 12:00"])
         self.assertEqual([c.path for c in result], ["/home/a b.txt", "/snap/2/a b.txt", "/snap/1/a b.txt"])
         self.assertEqual([c.group for c in result], ["", "btrfs snapshots", "btrfs snapshots"])
+
+    def test_copy_inside_a_snapshot_sorts_by_its_snapshot_time(self):
+        # right-clicked in the snapshot from 3 days ago, compared with one from an hour ago:
+        # it is the older one, on the left, not "now"
+        taken = NOW - timedelta(days=3)
+        newer = Version(NOW - timedelta(hours=1), "file:///snap/2/f", "btrfs", None)
+        result = choices("/snap/1/f", [Group("btrfs", "btrfs snapshots", [newer])], DateFormats(), now=NOW,
+                         tz=NOW.tzinfo, current_label="18 Dec 2026 12:00", current_time=taken)
+        self.assertEqual((result[0].label, result[0].time), ("18 Dec 2026 12:00", taken))
+        older, right = ordered(result[0], result[1])
+        self.assertEqual((older.path, right.path), ("/snap/1/f", "/snap/2/f"))
 
     def test_git_versions_written_only_when_compared(self):
         written = []

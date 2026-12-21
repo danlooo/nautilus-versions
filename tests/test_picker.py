@@ -33,7 +33,8 @@ class PickerTest(unittest.TestCase):
             Choice("Today 11:00", "/snap/2/f", NOW - timedelta(hours=1)),
             Choice("Yesterday 9:00", "/snap/1/f", NOW - timedelta(days=1)),
         ]
-        self.tool = DiffTool("meld", "Meld", (), folders=True, executable="/usr/bin/meld")
+        self.tool = DiffTool("meld", "Meld", (), folders=True, executable="/usr/bin/meld",
+                             label_options=("--label", "--label"))
         self.window = picker.ComparePicker("/home/f", self.choices, self.tool)
 
     def tearDown(self):
@@ -153,7 +154,8 @@ class PickerTest(unittest.TestCase):
             self.assertEqual(written, [])  # nothing written when the window opens
             with mock.patch.object(self.picker.actions, "launch", return_value=True) as launch:
                 window.button.emit("clicked")
-            launch.assert_called_once_with(["/usr/bin/meld", "/run/git/f", "/home/f"])
+            launch.assert_called_once_with(["/usr/bin/meld", "--label", "Older: Today 10:00 (git commits)",
+                                        "--label", "Newer: Current version", "/run/git/f", "/home/f"])
             self.assertEqual(written, [1])
         finally:
             window.destroy()
@@ -181,7 +183,14 @@ class PickerTest(unittest.TestCase):
         self.window.checks[2].set_active(True)
         with mock.patch.object(self.picker.actions, "launch") as launch:
             self.window.button.emit("clicked")
-        launch.assert_called_once_with(["/usr/bin/meld", "/snap/1/f", "/snap/2/f"])
+        launch.assert_called_once_with(["/usr/bin/meld", "--label", "Older: Yesterday 9:00",
+                                        "--label", "Newer: Today 11:00", "/snap/1/f", "/snap/2/f"])
+
+    def test_current_version_is_newer(self):
+        with mock.patch.object(self.picker.actions, "launch") as launch:
+            self.window.button.emit("clicked")  # current and newest preselected
+        launch.assert_called_once_with(["/usr/bin/meld", "--label", "Older: Today 11:00",
+                                        "--label", "Newer: Current version", "/snap/2/f", "/home/f"])
 
 
 @unittest.skipUnless(DISPLAY, "needs GTK 4 and a display")

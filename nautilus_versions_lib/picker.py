@@ -20,7 +20,7 @@ from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
 from . import actions, log  # noqa: E402
 from . import measure  # noqa: E402
-from .compare import Choice, DiffTool, missing_message, ordered  # noqa: E402
+from .compare import Choice, DiffTool, missing_message, ordered, side_labels  # noqa: E402
 from .i18n import _  # noqa: E402
 from .restore import Restorable  # noqa: E402
 
@@ -184,7 +184,7 @@ class ComparePicker(_Picker):
             return
         if self._too_big(paths):
             return
-        if actions.launch(self.tool.command(*paths)):
+        if actions.launch(self.tool.command(*paths, labels=side_labels(older, newer))):
             self.close()  # done; the diff tool takes over
         else:  # stay open to show why
             self._show_error(_("Could not start {tool}.").format(tool=self.tool.title))

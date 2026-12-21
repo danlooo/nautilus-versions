@@ -107,3 +107,11 @@ msgstr "Restaurar mesmo assim"
 #. Restore: button that closes the warning without restoring
 msgid "Cancel"
 msgstr "Cancelar"
+
+#. Diff tool pane name of the older side (Meld, KDiff3); {version} is e.g. "21 Dec 9:52 (btrfs snapshots)" or "Current version"
+msgid "Older: {version}"
+msgstr "Mais antiga: {version}"
+
+#. Diff tool pane name of the newer side; keep {version} as is
+msgid "Newer: {version}"
+msgstr "Mais recente: {version}"

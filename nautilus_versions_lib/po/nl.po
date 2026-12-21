@@ -107,3 +107,11 @@ msgstr "Toch herstellen"
 #. Restore: button that closes the warning without restoring
 msgid "Cancel"
 msgstr "Annuleren"
+
+#. Diff tool pane name of the older side (Meld, KDiff3); {version} is e.g. "21 Dec 9:52 (btrfs snapshots)" or "Current version"
+msgid "Older: {version}"
+msgstr "Ouder: {version}"
+
+#. Diff tool pane name of the newer side; keep {version} as is
+msgid "Newer: {version}"
+msgstr "Nieuwer: {version}"

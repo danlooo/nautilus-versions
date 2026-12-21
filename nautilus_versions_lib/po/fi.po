@@ -107,3 +107,11 @@ msgstr "Palauta silti"
 #. Restore: button that closes the warning without restoring
 msgid "Cancel"
 msgstr "Peru"
+
+#. Diff tool pane name of the older side (Meld, KDiff3); {version} is e.g. "21 Dec 9:52 (btrfs snapshots)" or "Current version"
+msgid "Older: {version}"
+msgstr "Vanhempi: {version}"
+
+#. Diff tool pane name of the newer side; keep {version} as is
+msgid "Newer: {version}"
+msgstr "Uudempi: {version}"

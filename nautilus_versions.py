@@ -43,7 +43,7 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
         self.interface = _interface_settings()
         actions.cleanup_old_folders()
 
-    def _compare_action(self, target, groups, formats, current_label=None):
+    def _compare_action(self, target, groups, formats, current_label=None, current_time=None):
         """Opens the compare window, or None without GTK 4 or versions.
 
         The diff tool is looked up on click, not on right-click: the menu stays
@@ -56,7 +56,8 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
             preferred = self.config.compare_tool or compare.git_preference()
             tool = compare.find_tool(target.is_dir, preferred)
             picker.open_picker(
-                target.path, compare.choices(target.path, groups, formats, current_label=current_label),
+                target.path,
+                compare.choices(target.path, groups, formats, current_label=current_label, current_time=current_time),
                 tool, target.is_dir,
                 warn_bytes=int(self.config.compare_warn_mb * 1_000_000),
                 warn_files=self.config.compare_warn_files,
@@ -177,7 +178,7 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
             here = format_label(taken, datetime.now().astimezone(), formats=formats) if taken else None
             return [menu.build(
                 target, groups, self.config.max_menu_items, formats,
-                on_compare=self._compare_action(target, groups, formats, here),
+                on_compare=self._compare_action(target, groups, formats, here, taken),
                 on_restore=None if taken or restore_now else self._restore_action(target, groups, formats),
                 on_restore_now=restore_now,
                 new_window=self.config.open_in_new_window,
