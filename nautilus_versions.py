@@ -98,7 +98,7 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
             return restore
         if len(files) > 1:
             return self._unavailable(files[0])
-        return self._items(files[0])
+        return self._items(files[0], menu.SELECTION)
 
     def _restore(self, files):
         """"Versions ▸ Restore" if every selected item is inside a snapshot or backup."""
@@ -116,7 +116,7 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
             return []
 
     def get_background_items(self, folder):
-        return self._items(folder)
+        return self._items(folder, menu.BACKGROUND)
 
     @staticmethod
     def _target(file_info):
@@ -149,12 +149,12 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
             log.exception("failed to probe %s", file_info.get_uri())
             return []
 
-    def _items(self, file_info):
+    def _items(self, file_info, scope):
         try:
             start = time.perf_counter()
             target = self._target(file_info)
             if target is None:
-                return [menu.unavailable()] if self._remote(file_info, None) else []
+                return [menu.unavailable(scope)] if self._remote(file_info, None) else []
             groups = registry.lookup_groups(self.backends, target)
             log.debug(
                 "%s: %s in %.1f ms",
@@ -164,7 +164,7 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
                 (time.perf_counter() - start) * 1e3,
             )
             if groups is None:
-                return [menu.unavailable()] if self._remote(file_info, target) else []
+                return [menu.unavailable(scope)] if self._remote(file_info, target) else []
             formats = self._date_formats()
             return [menu.build(
                 target, groups, self.config.max_menu_items, formats,
@@ -172,6 +172,7 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
                 on_restore=self._restore_action(target, groups, formats),
                 new_window=self.config.open_in_new_window,
                 open_with=self.config.open_with,
+                scope=scope,
             )]
         except Exception:  # never break Nautilus's context menu
             log.exception("failed to list versions")

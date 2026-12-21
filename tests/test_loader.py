@@ -130,6 +130,47 @@ class LoaderTest(unittest.TestCase):
         [(items, size, _warn_bytes, _new_window)] = [c.args for c in confirm.call_args_list]
         self.assertEqual((len(items), size.files), (2, 2))
 
+    def test_selection_and_background_items_have_different_names(self):
+        # Nautilus makes one action per item name for both menus together: equal
+        # names let the folder's actions replace the selected item's.
+        def names(items):
+            result = []
+            for item in items:
+                result.append(item.props.name)
+                if item.props.menu:
+                    result += names(item.props.menu.get_items())
+            return result
+
+        repo = os.path.join(self.tmp.name, "repo")
+        os.makedirs(repo)
+        env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.org",
+                   GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.org",
+                   GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+        import subprocess
+
+        notes = os.path.join(repo, "notes.txt")
+        for text in ("v1", "v2"):
+            with open(notes, "w") as f:
+                f.write(text)
+            for args in (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", text]):
+                subprocess.run(["git", *args], cwd=repo, env=env, check=True, capture_output=True)
+        with open(notes, "w") as f:
+            f.write("edited")
+        from nautilus_versions_lib import menu
+        from nautilus_versions_lib.model import Target
+        from nautilus_versions_lib.registry import lookup_groups
+
+        target = Target.from_path(notes)
+        groups = lookup_groups(self.ext.backends, target)
+        selection = names([menu.build(target, groups, 15, on_compare=lambda: None, on_restore=lambda: None,
+                                      scope=menu.SELECTION)])
+        background = names([menu.build(target, groups, 15, on_compare=lambda: None, on_restore=lambda: None,
+                                       scope=menu.BACKGROUND)])
+        self.assertGreater(len(selection), 4)
+        self.assertEqual(len(set(selection)), len(selection))
+        self.assertFalse(set(selection) & set(background), set(selection) & set(background))
+        self.assertFalse(set(selection) & set(names([menu.unavailable(menu.BACKGROUND)])))
+
     def test_translated_menu_text(self):
         from nautilus_versions_lib import menu
 

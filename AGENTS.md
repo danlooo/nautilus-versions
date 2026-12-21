@@ -47,6 +47,7 @@ NAUTILUS_VERSIONS_DEBUG=1 nautilus   # log every lookup with its duration
   - The menu path has no network calls and does not read file contents.
   - A subprocess is allowed only if it is cached and has a timeout (see `zfs.creation_times`).
   - Check timings with `NAUTILUS_VERSIONS_DEBUG=1`. A warm lookup takes well under 1 ms on btrfs.
+- **Menu item names differ between the selection menu and the folder background menu** (`menu.SELECTION`, `menu.BACKGROUND`). Nautilus builds both menus together and turns each item into an action in one action group, named after the item: with equal names the background's actions replace the selection's, and a click on a selected item acts on the folder (`update_context_menus` and `add_extension_action` in Nautilus's `nautilus-files-view.c`).
 - **The provider never breaks the menu.** The loader catches every exception and returns `[]`. Keep it that way.
 - **No root.** Use only unprivileged syscalls such as `BTRFS_IOC_GET_SUBVOL_INFO`, `statfs` and `/proc/self/mountinfo`, or read-only commands. Don't rely on `zfs list`: it needs root on Ubuntu (`/dev/zfs` is root-only), so it is only a fallback. Never write to snapshots or change the user's files: Restore only adds new ones (`restore.py`), never replacing anything.
 - **Calls to Nautilus's own D-Bus service must be asynchronous.** A synchronous call from inside Nautilus blocks until it times out.
