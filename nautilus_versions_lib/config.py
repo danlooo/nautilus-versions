@@ -25,6 +25,9 @@ class Config:
     locations: tuple[Location, ...] = ()
     backends: tuple[str, ...] = DEFAULT_BACKENDS
     cache_seconds: float = 30.0
+    compare_tool: str = ""
+    compare_warn_mb: float = 10.0
+    """Ask before comparing a file at least this big (megabytes); 0 never asks."""
 
 
 def default_path() -> str:
@@ -63,4 +66,6 @@ def parse(data: dict) -> Config:
         locations=tuple(locations),
         backends=tuple(data.get("backends", defaults.backends)),
         cache_seconds=float(data.get("cache_seconds", defaults.cache_seconds)),
+        compare_tool=str(data.get("compare_tool", defaults.compare_tool)),
+        compare_warn_mb=max(0.0, float(data.get("compare_warn_mb", defaults.compare_warn_mb))),
     )

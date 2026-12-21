@@ -31,3 +31,9 @@ class ConfigTest(unittest.TestCase):
                 self.assertEqual(config.load(f.name), config.Config())
         finally:
             os.unlink(f.name)
+
+    def test_compare_settings(self):
+        c = config.parse({"compare_tool": "meld", "compare_warn_mb": 2.5})
+        self.assertEqual((c.compare_tool, c.compare_warn_mb), ("meld", 2.5))
+        self.assertEqual(config.parse({"compare_warn_mb": -1}).compare_warn_mb, 0.0)
+        self.assertEqual(config.Config().compare_warn_mb, 10.0)

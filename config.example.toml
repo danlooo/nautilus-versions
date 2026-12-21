@@ -7,6 +7,15 @@ max_menu_items = 15
 # Seconds to remember the snapshot list of a btrfs subvolume or zfs dataset.
 cache_seconds = 30
 
+# Diff tool for "Compare…": meld, code, codium or kdiff3. Default: the tool
+# set for `git difftool` (diff.guitool, then diff.tool), else the first
+# installed one, in that order. Folders need meld or kdiff3.
+# compare_tool = "meld"
+
+# Ask for confirmation before comparing a file of at least this many megabytes
+# (diff tools get slow on big files). 0 never asks. Folders are not measured.
+compare_warn_mb = 10
+
 # Sources to ask, in this order. The first one that applies to a file answers.
 backends = ["btrfs", "zfs"]
 

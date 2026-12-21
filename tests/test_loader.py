@@ -15,7 +15,8 @@ try:
     import gi
 
     gi.require_version("Nautilus", "4.0")
-    from gi.repository import Gio, Nautilus  # noqa: F401
+    gi.require_version("Gtk", "4.0")  # for the compare window; CI installs it
+    from gi.repository import Gio, Gtk, Nautilus  # noqa: F401
 except (ImportError, ValueError):
     if live.FS:
         raise
@@ -115,3 +116,36 @@ class LiveLoaderTest(LoaderTest):
     def test_background_of_folder(self):
         [(label, _, entries)] = show(self.ext.get_background_items(FileInfo(self.path("dir"))))
         self.assertEqual((label, len(entries)), ("Versions", 3))
+
+    def installed(self, *names):
+        return mock.patch(
+            "nautilus_versions_lib.compare.shutil.which",
+            lambda name: f"/usr/bin/{name}" if name in names else None,
+        )
+
+    def click_compare(self, path):
+        """The tool the compare window would open with, and whether it is for folders."""
+        file = FileInfo(path)
+        [item] = self.ext.get_background_items(file) if os.path.isdir(path) else self.ext.get_file_items([file])
+        [entry] = [i for i in item.get_menu().get_items() if i.props.label == "Compare…"]
+        with mock.patch("nautilus_versions.picker.open_picker") as open_picker, \
+                mock.patch("nautilus_versions_lib.compare.git_preference", return_value=""):
+            entry.activate()
+        [(_, _, tool, folders)] = [c.args for c in open_picker.call_args_list]
+        return tool, folders
+
+    def test_compare_entry_finds_tool_on_click(self):
+        with self.installed("code"):
+            tool, folders = self.click_compare(self.path("notes.txt"))
+            self.assertEqual((tool.name, folders), ("code", False))
+            # VS Code can't compare folders: the window says what to install
+            tool, folders = self.click_compare(self.path("dir"))
+            self.assertEqual((tool, folders), (None, True))
+        with self.installed("meld"):
+            tool, _ = self.click_compare(self.path("dir"))
+            self.assertEqual(tool.name, "meld")
+
+    def test_compare_entry_without_tool(self):
+        with self.installed():
+            tool, _ = self.click_compare(self.path("notes.txt"))
+            self.assertIsNone(tool)

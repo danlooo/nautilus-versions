@@ -19,3 +19,43 @@ msgstr "Versiot: ei saatavilla"
 #. Last submenu entry; opens a folder with links to all versions
 msgid "All versions…"
 msgstr "Kaikki versiot…"
+
+#. Last submenu entry; opens a window to pick two versions to compare
+msgid "Compare…"
+msgstr "Vertaa…"
+
+#. Title of the compare window
+msgid "Compare Versions"
+msgstr "Vertaa versioita"
+
+#. Hint at the top of the compare window
+msgid "Pick two versions to compare."
+msgstr "Valitse kaksi vertailtavaa versiota."
+
+#. Compare window: the file as it is now
+msgid "Current version"
+msgstr "Nykyinen versio"
+
+#. Compare window: button that opens the diff tool
+msgid "Compare"
+msgstr "Vertaa"
+
+#. Compare window: no diff tool installed for files
+msgid "No diff tool found. Install Meld or Visual Studio Code."
+msgstr "Vertailutyökalua ei löytynyt. Asenna Meld tai Visual Studio Code."
+
+#. Compare window: no diff tool installed that compares folders
+msgid "No diff tool for folders found. Install Meld or KDiff3."
+msgstr "Kansioiden vertailutyökalua ei löytynyt. Asenna Meld tai KDiff3."
+
+#. Compare window: starting the diff tool failed; keep {tool} as is
+msgid "Could not start {tool}."
+msgstr "Ohjelmaa {tool} ei voitu käynnistää."
+
+#. Compare window: a chosen file is big; keep {size} and {tool} as is
+msgid "A selected version is {size}. Comparing it can make {tool} slow or unresponsive."
+msgstr "Yksi valituista versioista on {size}. Vertailu voi hidastaa ohjelmaa {tool} tai jumittaa sen."
+
+#. Compare window: button after the size warning
+msgid "Compare Anyway"
+msgstr "Vertaa silti"

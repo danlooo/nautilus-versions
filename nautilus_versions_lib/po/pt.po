@@ -19,3 +19,43 @@ msgstr "Versões: indisponíveis"
 #. Last submenu entry; opens a folder with links to all versions
 msgid "All versions…"
 msgstr "Todas as versões…"
+
+#. Last submenu entry; opens a window to pick two versions to compare
+msgid "Compare…"
+msgstr "Comparar…"
+
+#. Title of the compare window
+msgid "Compare Versions"
+msgstr "Comparar versões"
+
+#. Hint at the top of the compare window
+msgid "Pick two versions to compare."
+msgstr "Escolha duas versões para comparar."
+
+#. Compare window: the file as it is now
+msgid "Current version"
+msgstr "Versão atual"
+
+#. Compare window: button that opens the diff tool
+msgid "Compare"
+msgstr "Comparar"
+
+#. Compare window: no diff tool installed for files
+msgid "No diff tool found. Install Meld or Visual Studio Code."
+msgstr "Nenhuma ferramenta de comparação encontrada. Instale o Meld ou o Visual Studio Code."
+
+#. Compare window: no diff tool installed that compares folders
+msgid "No diff tool for folders found. Install Meld or KDiff3."
+msgstr "Nenhuma ferramenta de comparação de pastas encontrada. Instale o Meld ou o KDiff3."
+
+#. Compare window: starting the diff tool failed; keep {tool} as is
+msgid "Could not start {tool}."
+msgstr "Não foi possível iniciar {tool}."
+
+#. Compare window: a chosen file is big; keep {size} and {tool} as is
+msgid "A selected version is {size}. Comparing it can make {tool} slow or unresponsive."
+msgstr "Uma das versões selecionadas tem {size}. Compará-la pode tornar o {tool} lento ou sem resposta."
+
+#. Compare window: button after the size warning
+msgid "Compare Anyway"
+msgstr "Comparar mesmo assim"

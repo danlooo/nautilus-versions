@@ -70,7 +70,15 @@ class CompletenessTest(unittest.TestCase):
     """Every string marked with _() is translated in every language."""
 
     def test_code_has_strings(self):
-        self.assertEqual(msgids_in_code(), {"Versions", "Versions: not available", "All versions…"})
+        self.assertEqual(msgids_in_code(), {
+            "Versions", "Versions: not available", "All versions…",
+            "Compare…", "Compare Versions", "Pick two versions to compare.", "Current version", "Compare",
+            "No diff tool found. Install Meld or Visual Studio Code.",
+            "No diff tool for folders found. Install Meld or KDiff3.",
+            "Could not start {tool}.",
+            "A selected version is {size}. Comparing it can make {tool} slow or unresponsive.",
+            "Compare Anyway",
+        })
 
     def test_every_po_translates_every_string(self):
         self.assertGreaterEqual(len(PO_FILES), 20)
@@ -81,6 +89,9 @@ class CompletenessTest(unittest.TestCase):
                     text = f.read()
                 catalog = i18n.parse_po(text)
                 self.assertEqual(set(catalog), wanted)
+                for msgid, msgstr in catalog.items():
+                    # .format() placeholders must survive translation
+                    self.assertEqual(re.findall(r"{\w+}", msgstr), re.findall(r"{\w+}", msgid), msgid)
                 lang = os.path.basename(path)[:-3]
                 self.assertIn(f'"Language: {lang}\\n"', text)
 

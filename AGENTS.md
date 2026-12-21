@@ -30,13 +30,14 @@ NAUTILUS_VERSIONS_DEBUG=1 nautilus   # log every lookup with its duration
 | `nautilus_versions_lib/model.py` | `Target`, `Version` |
 | `nautilus_versions_lib/registry.py` | `FACTORIES`; `lookup()` = first backend whose `probe` succeeds, then dedupe |
 | `nautilus_versions_lib/i18n.py`, `labels.py`, `po/` | Our translations (`.po` read at runtime), Nautilus's date patterns, label formatting |
-| `nautilus_versions_lib/menu.py`, `actions.py` | Nautilus menu items; click actions through `org.freedesktop.FileManager1` |
+| `nautilus_versions_lib/menu.py`, `actions.py` | Nautilus menu items; click actions through `org.freedesktop.FileManager1`, launching tools |
+| `nautilus_versions_lib/compare.py`, `picker.py` | Diff tools and the compare window's rows (no `gi`); the GTK 4 compare window |
 | `nautilus_versions_lib/backends/` | `btrfs.py`, `zfs.py`; `snapshot_dirs.py` (shared folder-snapshot helpers); `fs.py` (statfs, mountinfo) |
-| `tests/` | `unittest` modules; `registry` and `model` are covered through the backend tests; `menu.py` has no unit tests (needs `gi`) |
+| `tests/` | `unittest` modules; `registry` and `model` are covered through the backend tests; `menu.py` is covered by `test_loader.py`; `test_picker.py` needs a display and skips in CI |
 
 ## Rules
 
-- **No `gi` outside `menu.py`, `actions.py` and the loader.** `actions.py` imports `gi` inside its functions only. Everything else must import and test without `gi`.
+- **No `gi` outside `menu.py`, `actions.py`, `picker.py` and the loader.** `actions.py` imports `gi` inside its functions only. GTK widgets live only in `picker.py`, and the loader hides "Compare…" if it can't be imported. Everything else must import and test without `gi`.
 - **Right-clicks must stay fast.** Nautilus calls the provider synchronously, also when windows open.
   - `probe()` is one cheap syscall.
   - Scans go through `cache.TTLCache`.

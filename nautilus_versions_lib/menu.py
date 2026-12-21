@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Optional
+from typing import Callable, Optional
 
 from gi.repository import Nautilus
 
@@ -31,6 +31,7 @@ def build(
     max_items: int,
     formats: DateFormats = DateFormats(),
     now: Optional[datetime] = None,
+    on_compare: Optional[Callable[[], None]] = None,
 ) -> Nautilus.MenuItem:
     """"Versions ▸" with the newest ``max_items`` versions.
 
@@ -52,6 +53,11 @@ def build(
         # The Nautilus 4 extension API has no separators.
         item = _item("All", _("All versions…"))
         item.connect("activate", lambda _item: actions.show_all(target.path, versions))
+        submenu.append_item(item)
+
+    if on_compare is not None:
+        item = _item("Compare", _("Compare…"))
+        item.connect("activate", lambda _item: on_compare())
         submenu.append_item(item)
 
     return top

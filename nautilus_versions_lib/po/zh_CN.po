@@ -19,3 +19,43 @@ msgstr "版本：不可用"
 #. Last submenu entry; opens a folder with links to all versions
 msgid "All versions…"
 msgstr "所有版本…"
+
+#. Last submenu entry; opens a window to pick two versions to compare
+msgid "Compare…"
+msgstr "比较…"
+
+#. Title of the compare window
+msgid "Compare Versions"
+msgstr "比较版本"
+
+#. Hint at the top of the compare window
+msgid "Pick two versions to compare."
+msgstr "请选择两个要比较的版本。"
+
+#. Compare window: the file as it is now
+msgid "Current version"
+msgstr "当前版本"
+
+#. Compare window: button that opens the diff tool
+msgid "Compare"
+msgstr "比较"
+
+#. Compare window: no diff tool installed for files
+msgid "No diff tool found. Install Meld or Visual Studio Code."
+msgstr "未找到比较工具。请安装 Meld 或 Visual Studio Code。"
+
+#. Compare window: no diff tool installed that compares folders
+msgid "No diff tool for folders found. Install Meld or KDiff3."
+msgstr "未找到用于比较文件夹的工具。请安装 Meld 或 KDiff3。"
+
+#. Compare window: starting the diff tool failed; keep {tool} as is
+msgid "Could not start {tool}."
+msgstr "无法启动 {tool}。"
+
+#. Compare window: a chosen file is big; keep {size} and {tool} as is
+msgid "A selected version is {size}. Comparing it can make {tool} slow or unresponsive."
+msgstr "所选版本中有一个大小为 {size}。比较它可能会使 {tool} 变慢或无响应。"
+
+#. Compare window: button after the size warning
+msgid "Compare Anyway"
+msgstr "仍然比较"

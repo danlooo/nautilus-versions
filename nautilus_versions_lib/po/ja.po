@@ -19,3 +19,43 @@ msgstr "バージョン: 利用できません"
 #. Last submenu entry; opens a folder with links to all versions
 msgid "All versions…"
 msgstr "すべてのバージョン…"
+
+#. Last submenu entry; opens a window to pick two versions to compare
+msgid "Compare…"
+msgstr "比較…"
+
+#. Title of the compare window
+msgid "Compare Versions"
+msgstr "バージョンを比較"
+
+#. Hint at the top of the compare window
+msgid "Pick two versions to compare."
+msgstr "比較する 2 つのバージョンを選択してください。"
+
+#. Compare window: the file as it is now
+msgid "Current version"
+msgstr "現在のバージョン"
+
+#. Compare window: button that opens the diff tool
+msgid "Compare"
+msgstr "比較"
+
+#. Compare window: no diff tool installed for files
+msgid "No diff tool found. Install Meld or Visual Studio Code."
+msgstr "比較ツールが見つかりません。Meld または Visual Studio Code をインストールしてください。"
+
+#. Compare window: no diff tool installed that compares folders
+msgid "No diff tool for folders found. Install Meld or KDiff3."
+msgstr "フォルダーの比較ツールが見つかりません。Meld または KDiff3 をインストールしてください。"
+
+#. Compare window: starting the diff tool failed; keep {tool} as is
+msgid "Could not start {tool}."
+msgstr "{tool} を起動できませんでした。"
+
+#. Compare window: a chosen file is big; keep {size} and {tool} as is
+msgid "A selected version is {size}. Comparing it can make {tool} slow or unresponsive."
+msgstr "選択したバージョンの 1 つは {size} あります。比較すると {tool} が遅くなったり応答しなくなったりすることがあります。"
+
+#. Compare window: button after the size warning
+msgid "Compare Anyway"
+msgstr "それでも比較"

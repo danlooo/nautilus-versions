@@ -36,10 +36,10 @@ jobs:
         fs: [btrfs, zfs]
     steps:
       - uses: actions/checkout@v4
-      - name: Install Nautilus Python bindings
+      - name: Install Nautilus Python and GTK 4 bindings
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq python3-nautilus
+          sudo apt-get install -y -qq python3-nautilus gir1.2-gtk-4.0
       - name: Create ${{ matrix.fs }} with files and snapshots (as root)
         run: sudo bash .github/scripts/setup-${{ matrix.fs }}.sh "$(id -un)" >> "$GITHUB_ENV"
       - name: Run all tests (as non-root user)

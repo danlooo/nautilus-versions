@@ -19,3 +19,43 @@ msgstr "Verze: nejsou k dispozici"
 #. Last submenu entry; opens a folder with links to all versions
 msgid "All versions…"
 msgstr "Všechny verze…"
+
+#. Last submenu entry; opens a window to pick two versions to compare
+msgid "Compare…"
+msgstr "Porovnat…"
+
+#. Title of the compare window
+msgid "Compare Versions"
+msgstr "Porovnat verze"
+
+#. Hint at the top of the compare window
+msgid "Pick two versions to compare."
+msgstr "Vyberte dvě verze k porovnání."
+
+#. Compare window: the file as it is now
+msgid "Current version"
+msgstr "Aktuální verze"
+
+#. Compare window: button that opens the diff tool
+msgid "Compare"
+msgstr "Porovnat"
+
+#. Compare window: no diff tool installed for files
+msgid "No diff tool found. Install Meld or Visual Studio Code."
+msgstr "Nebyl nalezen žádný nástroj pro porovnání. Nainstalujte Meld nebo Visual Studio Code."
+
+#. Compare window: no diff tool installed that compares folders
+msgid "No diff tool for folders found. Install Meld or KDiff3."
+msgstr "Nebyl nalezen žádný nástroj pro porovnání složek. Nainstalujte Meld nebo KDiff3."
+
+#. Compare window: starting the diff tool failed; keep {tool} as is
+msgid "Could not start {tool}."
+msgstr "Nelze spustit {tool}."
+
+#. Compare window: a chosen file is big; keep {size} and {tool} as is
+msgid "A selected version is {size}. Comparing it can make {tool} slow or unresponsive."
+msgstr "Jedna z vybraných verzí má velikost {size}. Porovnání může {tool} zpomalit nebo zablokovat."
+
+#. Compare window: button after the size warning
+msgid "Compare Anyway"
+msgstr "Přesto porovnat"

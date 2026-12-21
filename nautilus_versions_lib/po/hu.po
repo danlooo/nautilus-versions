@@ -19,3 +19,43 @@ msgstr "Verziók: nem érhetők el"
 #. Last submenu entry; opens a folder with links to all versions
 msgid "All versions…"
 msgstr "Összes verzió…"
+
+#. Last submenu entry; opens a window to pick two versions to compare
+msgid "Compare…"
+msgstr "Összehasonlítás…"
+
+#. Title of the compare window
+msgid "Compare Versions"
+msgstr "Verziók összehasonlítása"
+
+#. Hint at the top of the compare window
+msgid "Pick two versions to compare."
+msgstr "Válasszon ki két verziót az összehasonlításhoz."
+
+#. Compare window: the file as it is now
+msgid "Current version"
+msgstr "Jelenlegi verzió"
+
+#. Compare window: button that opens the diff tool
+msgid "Compare"
+msgstr "Összehasonlítás"
+
+#. Compare window: no diff tool installed for files
+msgid "No diff tool found. Install Meld or Visual Studio Code."
+msgstr "Nem található összehasonlító eszköz. Telepítse a Meld vagy a Visual Studio Code programot."
+
+#. Compare window: no diff tool installed that compares folders
+msgid "No diff tool for folders found. Install Meld or KDiff3."
+msgstr "Nem található mappákat összehasonlító eszköz. Telepítse a Meld vagy a KDiff3 programot."
+
+#. Compare window: starting the diff tool failed; keep {tool} as is
+msgid "Could not start {tool}."
+msgstr "A(z) {tool} nem indítható el."
+
+#. Compare window: a chosen file is big; keep {size} and {tool} as is
+msgid "A selected version is {size}. Comparing it can make {tool} slow or unresponsive."
+msgstr "Az egyik kiválasztott verzió mérete {size}. Az összehasonlítás lelassíthatja vagy lefagyaszthatja ezt: {tool}."
+
+#. Compare window: button after the size warning
+msgid "Compare Anyway"
+msgstr "Összehasonlítás mégis"

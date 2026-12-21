@@ -1,0 +1,113 @@
+"""The compare window, with a real GTK 4 window that is never shown.
+
+Needs a display; skipped without one (e.g. in CI)."""
+
+import unittest
+from datetime import datetime, timedelta, timezone
+from unittest import mock
+
+try:
+    import gi
+
+    gi.require_version("Gtk", "4.0")
+    from gi.repository import Gtk
+
+    DISPLAY = Gtk.init_check()
+except (ImportError, ValueError):
+    DISPLAY = False
+
+NOW = datetime(2026, 12, 21, 12, 0, tzinfo=timezone.utc)
+
+
+@unittest.skipUnless(DISPLAY, "needs GTK 4 and a display")
+class PickerTest(unittest.TestCase):
+    def setUp(self):
+        from nautilus_versions_lib import picker
+        from nautilus_versions_lib.compare import Choice, DiffTool
+
+        self.picker = picker
+        self.choices = [
+            Choice("Current version", "/home/f", NOW),
+            Choice("Today 11:00", "/snap/2/f", NOW - timedelta(hours=1)),
+            Choice("Yesterday 9:00", "/snap/1/f", NOW - timedelta(days=1)),
+        ]
+        self.tool = DiffTool("meld", "Meld", (), folders=True, executable="/usr/bin/meld")
+        self.window = picker.ComparePicker("/home/f", self.choices, self.tool)
+
+    def tearDown(self):
+        self.window.destroy()
+
+    def test_current_and_newest_preselected(self):
+        self.assertEqual([c.get_active() for c in self.window.checks], [True, True, False])
+        self.assertTrue(self.window.button.get_sensitive())
+
+    def test_needs_exactly_two(self):
+        self.window.checks[2].set_active(True)
+        self.assertFalse(self.window.button.get_sensitive())
+        self.window.checks[0].set_active(False)
+        self.assertTrue(self.window.button.get_sensitive())
+        self.window.checks[1].set_active(False)
+        self.assertFalse(self.window.button.get_sensitive())
+
+    def test_missing_tool(self):
+        window = self.picker.ComparePicker("/home/f", self.choices, None, folders=True)
+        try:
+            self.assertTrue(window.error.get_visible())
+            self.assertIn("KDiff3", window.error.get_label())
+            self.assertFalse(window.button.get_sensitive())
+        finally:
+            window.destroy()
+
+    def test_launch_failure_is_shown(self):
+        self.assertFalse(self.window.error.get_visible())
+        with mock.patch.object(self.picker.actions, "launch", return_value=False):
+            self.window.button.emit("clicked")
+        self.assertEqual(self.window.error.get_label(), "Could not start Meld.")
+        with mock.patch.object(self.picker.actions, "launch", return_value=True):
+            self.window.button.emit("clicked")
+        self.assertFalse(self.window.error.get_visible())
+
+    def test_big_file_needs_confirmation(self):
+        window = self.picker.ComparePicker("/home/f", self.choices, self.tool, warn_bytes=1000)
+        try:
+            with mock.patch.object(self.picker, "largest_file", return_value=2_500_000_000) as size, \
+                    mock.patch.object(self.picker.actions, "launch", return_value=True) as launch:
+                window.button.emit("clicked")
+                launch.assert_not_called()
+                size.assert_called_once_with(["/snap/2/f", "/home/f"])
+                self.assertTrue(window.warning.get_visible())
+                from gi.repository import GLib
+
+                self.assertIn(GLib.format_size(2_500_000_000), window.warning.get_label())
+                self.assertIn("Meld", window.warning.get_label())
+                self.assertEqual(window.button.get_label(), "Compare Anyway")
+                window.button.emit("clicked")
+                launch.assert_called_once()
+                # changing the selection asks again
+                window.checks[2].set_active(True)
+                window.checks[0].set_active(False)
+                self.assertFalse(window.warning.get_visible())
+                self.assertEqual(window.button.get_label(), "Compare")
+                window.button.emit("clicked")
+                self.assertEqual(launch.call_count, 1)
+        finally:
+            window.destroy()
+
+    def test_small_file_or_disabled_launches_at_once(self):
+        for warn_bytes, size in ((1000, 999), (0, 10**12)):
+            window = self.picker.ComparePicker("/home/f", self.choices, self.tool, warn_bytes=warn_bytes)
+            try:
+                with mock.patch.object(self.picker, "largest_file", return_value=size), \
+                        mock.patch.object(self.picker.actions, "launch", return_value=True) as launch:
+                    window.button.emit("clicked")
+                launch.assert_called_once()
+                self.assertFalse(window.warning.get_visible())
+            finally:
+                window.destroy()
+
+    def test_compare_launches_older_left(self):
+        self.window.checks[0].set_active(False)
+        self.window.checks[2].set_active(True)
+        with mock.patch.object(self.picker.actions, "launch") as launch:
+            self.window.button.emit("clicked")
+        launch.assert_called_once_with(["/usr/bin/meld", "/snap/1/f", "/snap/2/f"])

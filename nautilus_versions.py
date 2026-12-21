@@ -11,8 +11,14 @@ import gi
 gi.require_version("Nautilus", "4.0")
 from gi.repository import Gio, GLib, GObject, Nautilus  # noqa: E402
 
-from nautilus_versions_lib import actions, config, i18n, log, menu, registry  # noqa: E402
+from nautilus_versions_lib import actions, compare, config, i18n, log, menu, registry  # noqa: E402
 from nautilus_versions_lib.model import Target  # noqa: E402
+
+try:  # the compare window needs the GTK 4 typelib (gir1.2-gtk-4.0)
+    from nautilus_versions_lib import picker  # noqa: E402
+except (ImportError, ValueError) as e:
+    log.info("Compare… disabled: %s", e)
+    picker = None
 
 INTERFACE_SCHEMA = "org.gnome.desktop.interface"
 
@@ -32,6 +38,25 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
         self.backends = registry.build(self.config)
         self.interface = _interface_settings()
         actions.cleanup_old_folders()
+
+    def _compare_action(self, target, versions, formats):
+        """Opens the compare window, or None without GTK 4 or versions.
+
+        The diff tool is looked up on click, not on right-click: the menu stays
+        cheap, and a tool installed meanwhile is found. Without one the window
+        says what to install."""
+        if picker is None or not versions:
+            return None
+
+        def open_window():
+            preferred = self.config.compare_tool or compare.git_preference()
+            tool = compare.find_tool(target.is_dir, preferred)
+            picker.open_picker(
+                target.path, compare.choices(target.path, versions, formats), tool, target.is_dir,
+                warn_bytes=int(self.config.compare_warn_mb * 1_000_000),
+            )
+
+        return open_window
 
     def _date_formats(self):
         """Nautilus's translated date patterns, in GNOME's 12/24-hour clock format."""
@@ -87,7 +112,11 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
             )
             if versions is None:
                 return []
-            return [menu.build(target, versions, self.config.max_menu_items, self._date_formats())]
+            formats = self._date_formats()
+            return [menu.build(
+                target, versions, self.config.max_menu_items, formats,
+                on_compare=self._compare_action(target, versions, formats),
+            )]
         except Exception:  # never break Nautilus's context menu
             log.exception("failed to list versions")
             return []

@@ -10,7 +10,7 @@ Versions  ▸  Today 9:52
              All versions…        (only if more than 15)
 ```
 
-Clicking a version opens its snapshot folder in Nautilus with the file selected. "All versions…" opens a folder with one link per version. Right-clicking empty space in a folder shows versions of that folder.
+Clicking a version opens its snapshot folder in Nautilus with the file selected. "All versions…" opens a folder with one link per version. "Compare…" lets you pick two versions, or the current one and a version, and opens them in Meld, VS Code, VSCodium or KDiff3: the one named by `compare_tool` in the config, else the one `git difftool` is set up for, else the first one installed, in that order. Comparing folders needs Meld or KDiff3. Before comparing a file of 10 MB or more, it asks for confirmation (`compare_warn_mb`). Right-clicking empty space in a folder shows versions of that folder.
 
 Only versions that differ (by size and modification time) from the current file and from each other are listed. Each one is labelled with the oldest snapshot that holds it, which is closest to when that content was written. Folders list every snapshot that contains them.
 

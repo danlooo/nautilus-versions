@@ -23,6 +23,7 @@ Versions  ▸  Today 9:52
              18 Dec 2026 18:00
              20 Jul 2023 14:00
              All versions…          (only if more than max_menu_items, default 15)
+             Compare…
 ```
 
 | Situation | Menu |
@@ -34,6 +35,15 @@ Versions  ▸  Today 9:52
 | Filesystem without a supported backend, or a non-`file://` URI | Nothing |
 
 - **Clicking a version** opens it in a new Nautilus window. A folder version opens the folder itself. A file version opens its parent folder with the file selected.
+- **"Compare…"** opens a small window listing "Current version" and every version, each with a checkbox. The current version and the newest version start ticked, and "Compare" works once exactly two are ticked. It opens them in a diff tool, older on the left.
+  - Which tool: the config's `compare_tool`; if unset, the one `git difftool` is set up for (`diff.guitool`, then `diff.tool`, also a custom `difftool.<name>.cmd` that starts one of ours, read with `git config --list -z` with a 2 s timeout); if that isn't installed either, the first one installed of Meld, VS Code (`code --diff`), VSCodium, KDiff3. The button's tooltip names it.
+  - No environment variable is used: there is no standard one for diff tools (`DIFFPROG` usually names a terminal tool such as `vim -d`), and git's setting is the one people actually configure.
+  - Folders need Meld or KDiff3, because VS Code can't compare folders.
+  - The tool is looked up (git config, `PATH`) when the window opens, not on right-click: the menu stays cheap, and a tool installed meanwhile is found.
+  - Without a suitable tool, the window says what to install and "Compare" stays disabled. If the tool fails to start, the window says so too.
+  - Big files: if a picked file is at least `compare_warn_mb` (default 10 MB, 0 turns it off), the first click shows a warning with the size and the button turns into "Compare Anyway"; the second click starts the tool. Changing the selection asks again. Diff tools get slow or hang on big files; VS Code stops computing diffs above 50 MB by default (`diffEditor.maxFileSize`). The warning sits in the window rather than in a dialog because `Gtk.AlertDialog` needs GTK 4.10, newer than Nautilus 43's. Folders are not measured, since that means walking the whole tree.
+  - Without the GTK 4 typelib the entry is hidden.
+  - The window stays open for further comparisons; Escape closes it.
 - **"All versions…"** creates `$XDG_RUNTIME_DIR/nautilus-versions/<name>-<hash>/` with one symlink per version, named `YYYY-MM-DD HH.MM <name>`, and opens it.
   - The folder is recreated on each use.
   - Folders older than a day are deleted when the extension loads.
@@ -48,7 +58,8 @@ nautilus_versions_lib/
   model.py                      Target, Version
   registry.py                   enabled backends; lookup() = first applicable backend + dedupe
   dedupe.py  labels.py          distinct versions; menu labels
-  menu.py    actions.py         Nautilus items; click actions (FileManager1 D-Bus)
+  menu.py    actions.py         Nautilus items; click actions (FileManager1 D-Bus, launching tools)
+  compare.py picker.py          diff tools and window rows; the GTK 4 compare window
   config.py  cache.py           ~/.config/nautilus-versions/config.toml; TTL cache
   backends/
     __init__.py                 Backend protocol: probe(target), versions(target)
@@ -57,7 +68,7 @@ nautilus_versions_lib/
     btrfs.py  zfs.py
 ```
 
-Only `menu.py`, `actions.py` and the loader use `gi`. Everything else is plain Python and is tested without Nautilus.
+Only `menu.py`, `actions.py`, `picker.py` (GTK 4) and the loader use `gi`. Everything else is plain Python and is tested without Nautilus.
 
 **Model:**
 - `Version(time, uri, source, identity, is_dir, materialize)`. `uri` may be any URI that gvfs can open. `materialize` is an optional hook that produces a readable local copy, for sources whose versions are not plain paths.
@@ -136,6 +147,7 @@ Menu texts and labels follow the user's locale. Everything lives in this repo; t
 | Dedupe by size and mtime | No file content is read, so the menu stays fast. Edge case: content changed with the mtime restored to its old value counts as identical. |
 | Flat menu, no per-version actions | Keeps the menu fast and simple. Actions such as restore belong to the snapshot window instead (see below). |
 | Menu entry stays visible but disabled | The user learns that the feature exists here but has nothing to show, rather than wondering why the entry disappeared. |
+| Compare through a small window inside Nautilus, handing off to an installed diff tool | Picking two versions needs a list, and the context menu can't hold checkboxes. Nautilus already runs GTK 4, so the window needs no extra process or interpreter. No diff is implemented here (a non-goal). Meld comes first because it also compares folders. |
 | Translations live in the repo, machine-translated, no translation service | Three short strings don't justify a service. Dates come translated from Nautilus anyway. |
 | With several files selected, show "Versions: not available" only if a backend applies to the first file | Matches the single-file case: where one file gets no entry (USB stick, Trash, sftp, search results), two files get none either. Elsewhere a disabled entry would only add clutter. Only the first file is checked, so a mixed selection whose first file is on an unsupported filesystem shows nothing. That case is rare. |
 
@@ -161,7 +173,6 @@ Right-clicking a file inside snapshot `X` lists the same file in the other snaps
 | git (files only) | A backend that uses `materialize` to `git show` into `$XDG_RUNTIME_DIR/nautilus-versions/`. |
 | restic / borg | Only through an already mounted repository (`restic mount`): a btrfs-like `[[location]]` with time from folder names or mtime. |
 | Restore | A "Restore…" menu entry on files inside a snapshot, copying the file next to the original, as in kio-snapshot and snapshot-explorer. Needs a "which original belongs to this snapshot path" helper per backend. |
-| Compare | An action that starts `meld <version> <current>`. |
 
 ## Testing
 

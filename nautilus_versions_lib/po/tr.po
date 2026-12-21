@@ -19,3 +19,43 @@ msgstr "Sürümler: kullanılamıyor"
 #. Last submenu entry; opens a folder with links to all versions
 msgid "All versions…"
 msgstr "Tüm sürümler…"
+
+#. Last submenu entry; opens a window to pick two versions to compare
+msgid "Compare…"
+msgstr "Karşılaştır…"
+
+#. Title of the compare window
+msgid "Compare Versions"
+msgstr "Sürümleri karşılaştır"
+
+#. Hint at the top of the compare window
+msgid "Pick two versions to compare."
+msgstr "Karşılaştırmak için iki sürüm seçin."
+
+#. Compare window: the file as it is now
+msgid "Current version"
+msgstr "Geçerli sürüm"
+
+#. Compare window: button that opens the diff tool
+msgid "Compare"
+msgstr "Karşılaştır"
+
+#. Compare window: no diff tool installed for files
+msgid "No diff tool found. Install Meld or Visual Studio Code."
+msgstr "Karşılaştırma aracı bulunamadı. Meld veya Visual Studio Code yükleyin."
+
+#. Compare window: no diff tool installed that compares folders
+msgid "No diff tool for folders found. Install Meld or KDiff3."
+msgstr "Klasör karşılaştırma aracı bulunamadı. Meld veya KDiff3 yükleyin."
+
+#. Compare window: starting the diff tool failed; keep {tool} as is
+msgid "Could not start {tool}."
+msgstr "{tool} başlatılamadı."
+
+#. Compare window: a chosen file is big; keep {size} and {tool} as is
+msgid "A selected version is {size}. Comparing it can make {tool} slow or unresponsive."
+msgstr "Seçilen sürümlerden biri {size}. Karşılaştırmak {tool} uygulamasını yavaşlatabilir veya yanıt vermez hale getirebilir."
+
+#. Compare window: button after the size warning
+msgid "Compare Anyway"
+msgstr "Yine de karşılaştır"

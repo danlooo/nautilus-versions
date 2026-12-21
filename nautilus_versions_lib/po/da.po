@@ -19,3 +19,43 @@ msgstr "Versioner: ikke tilgængelige"
 #. Last submenu entry; opens a folder with links to all versions
 msgid "All versions…"
 msgstr "Alle versioner…"
+
+#. Last submenu entry; opens a window to pick two versions to compare
+msgid "Compare…"
+msgstr "Sammenlign…"
+
+#. Title of the compare window
+msgid "Compare Versions"
+msgstr "Sammenlign versioner"
+
+#. Hint at the top of the compare window
+msgid "Pick two versions to compare."
+msgstr "Vælg to versioner, der skal sammenlignes."
+
+#. Compare window: the file as it is now
+msgid "Current version"
+msgstr "Aktuel version"
+
+#. Compare window: button that opens the diff tool
+msgid "Compare"
+msgstr "Sammenlign"
+
+#. Compare window: no diff tool installed for files
+msgid "No diff tool found. Install Meld or Visual Studio Code."
+msgstr "Intet sammenligningsværktøj fundet. Installer Meld eller Visual Studio Code."
+
+#. Compare window: no diff tool installed that compares folders
+msgid "No diff tool for folders found. Install Meld or KDiff3."
+msgstr "Intet værktøj til sammenligning af mapper fundet. Installer Meld eller KDiff3."
+
+#. Compare window: starting the diff tool failed; keep {tool} as is
+msgid "Could not start {tool}."
+msgstr "Kunne ikke starte {tool}."
+
+#. Compare window: a chosen file is big; keep {size} and {tool} as is
+msgid "A selected version is {size}. Comparing it can make {tool} slow or unresponsive."
+msgstr "En af de valgte versioner fylder {size}. Sammenligning kan gøre {tool} langsom eller ureagerende."
+
+#. Compare window: button after the size warning
+msgid "Compare Anyway"
+msgstr "Sammenlign alligevel"

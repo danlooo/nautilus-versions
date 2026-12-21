@@ -118,6 +118,20 @@ def reveal(version: Version) -> None:
     _file_manager("ShowFolders" if version.is_dir else "ShowItems", [uri])
 
 
+def launch(argv: list[str]) -> bool:
+    """Start a program without waiting; GLib reaps it when it exits.
+
+    Returns False if it could not be started."""
+    from gi.repository import Gio, GLib
+
+    try:
+        Gio.Subprocess.new(argv, Gio.SubprocessFlags.NONE)
+        return True
+    except GLib.Error as e:
+        log.warning("cannot start %s: %s", argv[0], e.message)
+        return False
+
+
 def show_all(target_path: str, versions: list[Version]) -> None:
     """Open a folder with a symlink for each version."""
     folder = versions_folder(target_path, versions)

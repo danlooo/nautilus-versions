@@ -19,3 +19,43 @@ msgstr "Версії: недоступні"
 #. Last submenu entry; opens a folder with links to all versions
 msgid "All versions…"
 msgstr "Усі версії…"
+
+#. Last submenu entry; opens a window to pick two versions to compare
+msgid "Compare…"
+msgstr "Порівняти…"
+
+#. Title of the compare window
+msgid "Compare Versions"
+msgstr "Порівняти версії"
+
+#. Hint at the top of the compare window
+msgid "Pick two versions to compare."
+msgstr "Виберіть дві версії для порівняння."
+
+#. Compare window: the file as it is now
+msgid "Current version"
+msgstr "Поточна версія"
+
+#. Compare window: button that opens the diff tool
+msgid "Compare"
+msgstr "Порівняти"
+
+#. Compare window: no diff tool installed for files
+msgid "No diff tool found. Install Meld or Visual Studio Code."
+msgstr "Не знайдено програми порівняння. Установіть Meld або Visual Studio Code."
+
+#. Compare window: no diff tool installed that compares folders
+msgid "No diff tool for folders found. Install Meld or KDiff3."
+msgstr "Не знайдено програми для порівняння тек. Установіть Meld або KDiff3."
+
+#. Compare window: starting the diff tool failed; keep {tool} as is
+msgid "Could not start {tool}."
+msgstr "Не вдалося запустити {tool}."
+
+#. Compare window: a chosen file is big; keep {size} and {tool} as is
+msgid "A selected version is {size}. Comparing it can make {tool} slow or unresponsive."
+msgstr "Одна з вибраних версій має розмір {size}. Порівняння може сповільнити {tool} або спричинити зависання."
+
+#. Compare window: button after the size warning
+msgid "Compare Anyway"
+msgstr "Усе одно порівняти"
