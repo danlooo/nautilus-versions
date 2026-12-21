@@ -13,6 +13,8 @@ from ..model import Target, Version
 
 class Backend(Protocol):
     name: str
+    group: str
+    """Menu group: "git", "snapshots" or "backups" (see ``registry.GROUP_TITLES``)."""
 
     def probe(self, target: Target) -> bool:
         """Cheap check (one syscall or so) whether this backend applies.

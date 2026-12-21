@@ -39,20 +39,20 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
         self.interface = _interface_settings()
         actions.cleanup_old_folders()
 
-    def _compare_action(self, target, versions, formats):
+    def _compare_action(self, target, groups, formats):
         """Opens the compare window, or None without GTK 4 or versions.
 
         The diff tool is looked up on click, not on right-click: the menu stays
         cheap, and a tool installed meanwhile is found. Without one the window
         says what to install."""
-        if picker is None or not versions:
+        if picker is None or not groups:
             return None
 
         def open_window():
             preferred = self.config.compare_tool or compare.git_preference()
             tool = compare.find_tool(target.is_dir, preferred)
             picker.open_picker(
-                target.path, compare.choices(target.path, versions, formats), tool, target.is_dir,
+                target.path, compare.choices(target.path, groups, formats), tool, target.is_dir,
                 warn_bytes=int(self.config.compare_warn_mb * 1_000_000),
             )
 
@@ -103,19 +103,20 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
             target = self._target(file_info)
             if target is None:
                 return []
-            versions = registry.lookup(self.backends, target)
+            groups = registry.lookup_groups(self.backends, target)
             log.debug(
-                "%s: %s versions in %.1f ms",
+                "%s: %s in %.1f ms",
                 target.path,
-                "no backend" if versions is None else len(versions),
+                "no backend" if groups is None else
+                ", ".join(f"{len(g.versions)} {g.name}" for g in groups) or "no versions",
                 (time.perf_counter() - start) * 1e3,
             )
-            if versions is None:
+            if groups is None:
                 return []
             formats = self._date_formats()
             return [menu.build(
-                target, versions, self.config.max_menu_items, formats,
-                on_compare=self._compare_action(target, versions, formats),
+                target, groups, self.config.max_menu_items, formats,
+                on_compare=self._compare_action(target, groups, formats),
             )]
         except Exception:  # never break Nautilus's context menu
             log.exception("failed to list versions")

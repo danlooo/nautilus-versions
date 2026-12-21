@@ -1,10 +1,10 @@
 # nautilus-versions: design
 
-Status: btrfs, zfs and translations implemented; versions of files inside btrfs snapshots are planned (see Planned). Background: [nautilus-btrbk#2](https://github.com/danlooo/nautilus-btrbk/issues/2).
+Status: git, btrfs, zfs, restic (mounted), compare and translations implemented; versions of files inside btrfs snapshots are planned (see Planned). Background: [nautilus-btrbk#2](https://github.com/danlooo/nautilus-btrbk/issues/2).
 
 ## Goal
 
-Right-click a file or folder in Nautilus (43+) and open an earlier version of it from filesystem snapshots or a mounted restic repository, whichever tool made the snapshots, without root.
+Right-click a file or folder in Nautilus (43+) and open an earlier version of it from git history, filesystem snapshots or a mounted restic repository, whichever tool made the snapshots, without root.
 
 **Non-goals:**
 - Creating, deleting or rolling back snapshots.
@@ -18,13 +18,19 @@ Right-click a file or folder in Nautilus (43+) and open an earlier version of it
 ## User experience
 
 ```
-Versions  ▸  Today 9:52
+Versions  ▸  Git commits            (heading, disabled; only with two or more groups)
+             Today 9:52
+             18 Dec 2026 11:00
+             Snapshots
              Yesterday 18:00
-             18 Dec 2026 18:00
              20 Jul 2023 14:00
-             All versions…          (only if more than max_menu_items, default 15)
+             Backups
+             15 Dec 2026 02:00
+             All versions…          (only if a group has more than max_menu_items, default 15)
              Compare…
 ```
+
+- **Groups:** "Git commits" (git), "Snapshots" (btrfs, zfs), "Backups" (restic), in the order of `backends` in the config. Each shows up to `max_menu_items` versions. The Nautilus 4 extension API has no separators, so a group starts with a disabled heading, and only when more than one group has versions: with one group the menu is a plain list. The Compare window uses the same groups and headings.
 
 | Situation | Menu |
 |---|---|
@@ -75,11 +81,11 @@ Only `menu.py`, `actions.py`, `picker.py` (GTK 4) and the loader use `gi`. Every
 - `identity` is the dedupe key: `(size, mtime_ns)` for files, `None` for folders, which never collapse.
 
 **Lookup:**
-1. `registry.lookup` asks the backends in config order. Every one whose `probe()` succeeds answers, and their versions are merged. btrfs and zfs exclude each other (a file is on one filesystem), but a restic backup can cover the same file as either.
+1. `registry.lookup_groups` asks the backends in config order. Every one whose `probe()` succeeds answers. Versions are collected per backend `group` ("git", "snapshots", "backups"), groups in order of first appearance. btrfs and zfs exclude each other (a file is on one filesystem), but git history and a restic backup can cover the same file as either.
 2. `probe()` must be cheap: one syscall, or a cached answer.
-3. `None` means no backend applies, so the menu is hidden. `[]` means a backend applies but found no other version, so the menu says "not available".
+3. `None` means no backend applies, so the menu is hidden. `[]` (every group empty, empty groups are left out) means a backend applies but found no other version, so the menu says "not available".
 
-**Dedupe:** sort the versions by time. Drop those identical to the current file. Of each run of identical neighbours keep the **oldest**, because its time is closest to when that content was written. No file content is read. This works across sources: restic keeps size and mtime, so a backup of content a snapshot already has collapses into it.
+**Dedupe**, within each group: sort the versions by time. Drop those identical to the current file. Of each run of identical neighbours keep the **oldest**, because its time is closest to when that content was written. No file content is read. Not across groups: a backup identical to a snapshot still shows under "Backups", where the user looks for it. git versions use the blob id as identity.
 
 ## How snapshots are found
 
@@ -118,6 +124,22 @@ Snapshots must be mounted and readable by the user.
 5. **Skipped:** bind mounts, and paths already inside a snapshot (dataset name containing `@`).
 6. **Cost:** zfs automounts each snapshot on first access, so the first right-click on a dataset with many snapshots is slower.
 
+### git
+
+Files only (folders have no versions of their own in git). Folders were left out rather than writing out whole trees.
+
+1. **Probe:** walk up from the file's folder to the nearest `.git` (folder, or file for worktrees and submodules), cached per folder. No git process runs on probe, so it's cheap enough to be on by default.
+2. **Versions:** one `git log -n<git_max_commits> --format=%x01%H %ct --raw --no-abbrev --no-renames -- <path>`: the commits that changed the file, at their commit time (not the author time: it keeps history order after rebases). Deletions and merges are left out; renames are not followed (cheaper, and works the same for every file).
+3. **Identity:** `("git", blob id)`, so commits that restored earlier content collapse like snapshots do, without reading any file.
+4. **Unchanged working file:** `git ls-files --debug -s -- <path>` gives the staged blob and the size and mtime git recorded. If the staged blob is the newest commit's and size and mtime match the file, the file is unchanged and that content is dropped. Otherwise (edited, staged, merely touched, unknown output) it is kept, which at worst shows one version identical to the current file.
+5. **Cost:** about 5–10 ms for the git calls on a typical repository (measured: 1,400 commits). A lookup stops after 1 s (huge histories, rarely changed files), logged as a warning, and the answer is cached for 30 s, keyed by the index's mtime and the file's size and mtime, so a commit or an edit shows at once.
+6. **Files on demand:** commits are not readable paths. `Version.materialize` runs `git cat-file blob` into `$XDG_RUNTIME_DIR/nautilus-versions/git/<repo>-<hash>/<commit>/<name>` (read-only, mtime = commit time) only when a version is opened, compared or listed in "All versions…".
+7. **Safety:** right-clicking runs git in a repository the user may have downloaded, and repository config can name commands for git to run.
+   - Used: `log --raw`, `ls-files` and `cat-file blob`, with `core.fsmonitor=false`, `log.showSignature=false`, stdin closed, and `GIT_OPTIONAL_LOCKS=0` (git writes nothing to the repository).
+   - Not used: `git diff` and `git status`. Comparing the working file runs the repository's clean filter; a test showed `git diff --no-ext-diff --no-textconv` still runs it.
+   - Content is read without filters, so Git LFS files show their pointer, and nothing is downloaded.
+   - `tests/test_git.py` sets up a repository whose fsmonitor, filters, textconv and external diff all run a script, proves that a plain `git status` runs it, and checks that the backend never does.
+
 ### restic
 
 `restic mount <dir>` shows each snapshot as a folder holding the backed-up files at their full original path: `<dir>/hosts/<host>/<time>/home/me/notes.txt`. The backend only reads that mount. It never runs restic and needs no repository or password, so the repository can be anywhere restic supports.
@@ -139,13 +161,14 @@ Menu texts and labels follow the user's locale. Everything lives in this repo; t
   - Nautilus has no pattern with a weekday, so older dates read "18 Dec 2026 18:00" rather than the "Mon 18 Dec 18:00" from the issue.
   - Month names and AM/PM come from the C library via `strftime`, which follows the locale Nautilus sets at startup.
 - **12-hour or 24-hour clock** follows GNOME's `org.gnome.desktop.interface clock-format`, as Nautilus does. The loader reads it with `Gio.Settings`, so `labels.py` stays free of `gi`.
-- **Our own strings** are "Versions", "Versions: not available" and "All versions…".
+- **Our own strings** are the menu entries ("Versions", "Versions: not available", "All versions…", "Compare…"), the group headings, and the Compare window's texts.
   - They are marked with `i18n._()`.
   - Translations are `.po` files in `nautilus_versions_lib/po/`, read at runtime by a small parser in `i18n.py`. So there are no compiled `.mo` files and no `msgfmt` step, and `make install` copies the `.po` files.
   - The language comes from `LANGUAGE`, `LC_ALL`, `LC_MESSAGES` or `LANG`, as in gettext. `de_AT` falls back to `de`, and anything else falls back to English.
   - 21 languages ship: ar, cs, da, de, es, fi, fr, hu, it, ja, ko, nl, pl, pt, pt_BR, ru, sv, tr, uk, zh_CN and zh_TW. Claude translated them, as each file's header says. Corrections from native speakers come in as normal pull requests.
   - `nautilus-versions.pot` is the template for new languages.
   - A test fails if any string marked with `_()` is missing from the template or from any language.
+  - The terms "Snapshot", "Git commit" and "backup" are never translated (the maintainer's decision): the group headings read "Git commits", "Snapshots" and "Backups" in every language (they are not marked for translation and have no `.po` entries), and a test checks that any translation of a text containing them keeps the English word.
 - **Not translated:** symlink names in the "All versions…" folder stay ISO-like (`YYYY-MM-DD HH.MM`), so they sort by time in any language. Log messages stay in English.
 
 ## Decisions
@@ -157,6 +180,8 @@ Menu texts and labels follow the user's locale. Everything lives in this repo; t
 | Verify btrfs snapshots by `parent_uuid` | Generic layouts can be guessed safely, and foreign subvolumes are never shown. |
 | Dedupe by size and mtime | No file content is read, so the menu stays fast. Edge case: content changed with the mtime restored to its old value counts as identical. |
 | Flat menu, no per-version actions | Keeps the menu fast and simple. Actions such as restore belong to the snapshot window instead (see below). |
+| Groups with disabled headings, not one merged list | Git commits, snapshots and backups answer different questions (what was committed, what was on disk, what was backed up). The API has no separators or sections; disabled items are the only way to label parts of a submenu. Without headings when there is only one group, so the common case looks as before. |
+| git in the menu, not in a separate "Git history…" window | Nautilus builds the submenu at right-click and offers no "submenu opened" hook, so it can't be filled lazily. Measured git cost (5–10 ms) is small enough to pay on right-click, with a 1 s limit and a cache. |
 | Menu entry stays visible but disabled | The user learns that the feature exists here but has nothing to show, rather than wondering why the entry disappeared. |
 | Compare through a small window inside Nautilus, handing off to an installed diff tool | Picking two versions needs a list, and the context menu can't hold checkboxes. Nautilus already runs GTK 4, so the window needs no extra process or interpreter. No diff is implemented here (a non-goal). Meld comes first because it also compares folders. |
 | Translations live in the repo, machine-translated, no translation service | Three short strings don't justify a service. Dates come translated from Nautilus anyway. |
@@ -181,14 +206,13 @@ Right-clicking a file inside snapshot `X` lists the same file in the other snaps
 | Feature | Where it goes |
 |---|---|
 | sftp | A backend whose `probe` accepts `sftp://` targets and whose `versions` return `sftp://` URIs found over ssh. `Target` would need a URI variant, because it is path-only today. |
-| git (files only) | A backend that uses `materialize` to `git show` into `$XDG_RUNTIME_DIR/nautilus-versions/`. |
 | borg | Only through an already mounted repository (`borg mount`), like restic. Archive folders are `<mount>/<archive>/<path>`; check whether borg sets the archive time as their mtime before relying on it. |
 | Restore | A "Restore…" menu entry on files inside a snapshot, copying the file next to the original, as in kio-snapshot and snapshot-explorer. Needs a "which original belongs to this snapshot path" helper per backend. |
 
 ## Testing
 
 - `make test` runs `unittest` with `/usr/bin/python3`.
-- Backends are tested on real folder trees with faked filesystem calls: `subvol_info`, `stat`, `fs_type`, `find_mount` and `creation_times` are constructor parameters.
+- Backends are tested on real folder trees with faked filesystem calls: `subvol_info`, `stat`, `fs_type`, `find_mount` and `creation_times` are constructor parameters. git is tested on real temporary repositories with fixed commit times; git is on every CI runner, so this needs no VM setup.
 - `tests/test_loader.py` drives the real `NautilusVersionsExtension` with the Nautilus 4.0 bindings, when `python3-nautilus` is installed.
 - A live test runs the real btrfs ioctl when `/` has readable snapshots.
 - **CI on real filesystems** (`.github/workflows/ci.yml`). A GitHub Ubuntu runner is a VM with passwordless `sudo`, so no nested VM is needed. Per filesystem, `.github/scripts/setup-{btrfs,zfs}.sh` runs as root. `setup-restic.sh` makes the same scenario with backups instead of snapshots in a local repository and mounts it with `restic mount`, as the runner user, because a FUSE mount is only visible to the user who mounted it:

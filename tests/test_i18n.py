@@ -78,6 +78,7 @@ class CompletenessTest(unittest.TestCase):
             "Could not start {tool}.",
             "A selected version is {size}. Comparing it can make {tool} slow or unresponsive.",
             "Compare Anyway",
+            "Could not read the selected version.",
         })
 
     def test_every_po_translates_every_string(self):
@@ -94,6 +95,17 @@ class CompletenessTest(unittest.TestCase):
                     self.assertEqual(re.findall(r"{\w+}", msgstr), re.findall(r"{\w+}", msgid), msgid)
                 lang = os.path.basename(path)[:-3]
                 self.assertIn(f'"Language: {lang}\\n"', text)
+
+    def test_terms_stay_english(self):
+        """"Snapshot", "Git commit" and "backup" are never translated."""
+        for path in PO_FILES:
+            with open(path, encoding="utf-8") as f:
+                catalog = i18n.parse_po(f.read())
+            for msgid, msgstr in catalog.items():
+                for term in i18n.UNTRANSLATED_TERMS:
+                    if term.lower() in msgid.lower():
+                        with self.subTest(os.path.basename(path), msgid=msgid):
+                            self.assertIn(term.lower(), msgstr.lower())
 
     def test_template_lists_every_string(self):
         with open(os.path.join(i18n.PO_DIR, "nautilus-versions.pot"), encoding="utf-8") as f:

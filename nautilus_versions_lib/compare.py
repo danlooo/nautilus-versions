@@ -7,7 +7,7 @@ import shlex
 import shutil
 import stat as stat_module
 import subprocess
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Callable, Optional
 
@@ -16,6 +16,7 @@ from .actions import local_path
 from .i18n import _
 from .labels import DateFormats, format_label
 from .model import Version
+from .registry import Group
 
 
 @dataclass(frozen=True)
@@ -153,25 +154,39 @@ class Choice:
 
     label: str
     path: str
+    """Readable path; "" for a version written out only when compared (git)."""
     time: datetime
+    group: str = ""
+    """Heading of the version's group; "" for the current file."""
+    materialize: Optional[Callable[[], str]] = field(default=None, compare=False)
+
+    def local_path(self) -> str:
+        """The path to hand to the diff tool; may write the file (git)."""
+        return self.materialize() if self.materialize is not None else self.path
 
 
 def choices(
     target_path: str,
-    versions: list[Version],
+    groups: list[Group],
     formats: DateFormats = DateFormats(),
     now: Optional[datetime] = None,
     tz=None,
 ) -> list[Choice]:
-    """The current file first, then the versions as given (newest first).
+    """The current file first, then each group's versions as given (newest first).
 
+    Nothing is written here: git versions get their file only when compared.
     ``tz`` is for tests; labels use local time by default, like the menu."""
     now = now or datetime.now().astimezone()
     result = [Choice(_("Current version"), target_path, now)]
-    for version in versions:
-        path = local_path(version)
-        if path is not None:
-            result.append(Choice(format_label(version.time, now, tz, formats), path, version.time))
+    for group in groups:
+        for version in group.versions:
+            label = format_label(version.time, now, tz, formats)
+            if version.materialize is not None:
+                result.append(Choice(label, "", version.time, group.title, version.materialize))
+                continue
+            path = local_path(version)
+            if path is not None:
+                result.append(Choice(label, path, version.time, group.title))
     return result
 
 

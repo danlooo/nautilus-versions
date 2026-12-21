@@ -19,6 +19,10 @@ PO_DIR = os.path.join(os.path.dirname(__file__), "po")
 ENV_VARS = ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG")
 
 
+# Kept in English in every language, also inside translated sentences.
+UNTRANSLATED_TERMS = ("Snapshot", "Git commit", "Backup")
+
+
 def parse_po(text: str) -> dict[str, str]:
     """msgid -> msgstr for translated, non-fuzzy entries. No plurals or contexts."""
     catalog: dict[str, str] = {}

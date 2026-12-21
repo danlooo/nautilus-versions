@@ -16,9 +16,14 @@ cache_seconds = 30
 # (diff tools get slow on big files). 0 never asks. Folders are not measured.
 compare_warn_mb = 10
 
-# Sources to ask. Every one that applies to a file answers; identical copies
-# from different sources are shown once.
-backends = ["btrfs", "zfs", "restic"]
+# Sources to ask. Every one that applies to a file answers. The menu shows
+# them in groups, in this order: "Git commits" (git), "Snapshots" (btrfs, zfs),
+# "Backups" (restic). Headings appear only when more than one group has versions.
+backends = ["git", "btrfs", "zfs", "restic"]
+
+# git only: the newest commits of a file to list. git never runs code from the
+# repository's config, and runs at most 1 s per right-click.
+git_max_commits = 100
 
 # restic: no path to configure. A repository mounted with `restic mount` is
 # found automatically while the mount runs, e.g. after

@@ -59,3 +59,7 @@ msgstr "Jedna z vybraných verzí má velikost {size}. Porovnání může {tool}
 #. Compare window: button after the size warning
 msgid "Compare Anyway"
 msgstr "Přesto porovnat"
+
+#. Compare window: a version could not be written out for comparing
+msgid "Could not read the selected version."
+msgstr "Vybranou verzi nelze přečíst."

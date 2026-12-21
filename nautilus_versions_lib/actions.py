@@ -53,7 +53,11 @@ def versions_folder(target_path: str, versions: Iterable[Version], root: Optiona
     os.makedirs(folder, mode=0o700)
 
     for version in versions:
-        path = local_path(version)
+        try:
+            path = local_path(version)
+        except Exception as e:  # e.g. git failed to write the file
+            log.warning("skipping %s version from %s: %s", version.source, version.time, e)
+            continue
         if path is None:
             continue
         stem = f"{version.time.astimezone():%Y-%m-%d %H.%M} {name}"
@@ -114,7 +118,11 @@ def _file_manager(method: str, uris: list[str]) -> None:
 
 def reveal(version: Version) -> None:
     """Open a folder version itself; show a file version selected in its folder."""
-    uri = Path(version.materialize()).as_uri() if version.materialize else version.uri
+    try:
+        uri = Path(version.materialize()).as_uri() if version.materialize else version.uri
+    except Exception as e:  # e.g. git failed to write the file
+        log.warning("cannot open %s version from %s: %s", version.source, version.time, e)
+        return
     _file_manager("ShowFolders" if version.is_dir else "ShowItems", [uri])
 
 

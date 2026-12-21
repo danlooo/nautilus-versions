@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 
 from . import log
 
-DEFAULT_BACKENDS = ("btrfs", "zfs", "restic")
+DEFAULT_BACKENDS = ("git", "btrfs", "zfs", "restic")
 
 
 @dataclass(frozen=True)
@@ -27,9 +27,11 @@ class Config:
     cache_seconds: float = 30.0
     compare_tool: str = ""
     compare_warn_mb: float = 10.0
+    """Ask before comparing a file at least this big (megabytes); 0 never asks."""
     restic_host: str = ""
     """Host name of the restic snapshots to show; default: this machine's."""
-    """Ask before comparing a file at least this big (megabytes); 0 never asks."""
+    git_max_commits: int = 100
+    """Newest commits of a file to list."""
 
 
 def default_path() -> str:
@@ -71,4 +73,5 @@ def parse(data: dict) -> Config:
         compare_tool=str(data.get("compare_tool", defaults.compare_tool)),
         compare_warn_mb=max(0.0, float(data.get("compare_warn_mb", defaults.compare_warn_mb))),
         restic_host=str(data.get("restic_host", defaults.restic_host)),
+        git_max_commits=max(1, int(data.get("git_max_commits", defaults.git_max_commits))),
     )

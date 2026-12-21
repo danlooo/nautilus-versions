@@ -1,14 +1,14 @@
 # nautilus-versions
 
 This extension for Nautilus (GNOME Files) adds a context menu entry called Versions to view and compare all distinct versions of files and directories.
-Currently, btrfs and zfs snapshots and restic repositories mounted with `restic mount` are supported.
+Currently, git history, btrfs and zfs snapshots, and restic repositories mounted with `restic mount` are supported. With several of them, the menu shows them in groups.
 
 ## Get Started
 
 nautilus-versions requires:
 
 - Nautilus 43 or newer, with `python3-nautilus` (`sudo apt install python3-nautilus`)
-- btrfs (Linux 4.18 or newer), zfs, or a restic repository mounted with `restic mount`. No root needed.
+- a git repository, btrfs (Linux 4.18 or newer), zfs, or a restic repository mounted with `restic mount`. No root needed.
 
 Install:
 

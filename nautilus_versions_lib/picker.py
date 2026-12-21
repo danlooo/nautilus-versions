@@ -15,7 +15,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
-from . import actions  # noqa: E402
+from . import actions, log  # noqa: E402
 from .compare import Choice, DiffTool, largest_file, missing_message, ordered  # noqa: E402
 from .i18n import _  # noqa: E402
 
@@ -49,9 +49,20 @@ class ComparePicker(Gtk.Window):
 
         rows = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
         rows.add_css_class("boxed-list")
+        headings = len({c.group for c in choices if c.group}) > 1
+        group = ""
         for choice in choices:
+            if headings and choice.group and choice.group != group:
+                group = choice.group
+                heading = Gtk.Label(label=group, xalign=0, margin_top=6)
+                heading.add_css_class("heading")
+                rows.append(heading)
+                row = rows.get_last_child()
+                row.set_activatable(False)
+                row.set_selectable(False)
             check = Gtk.CheckButton(label=choice.label)
-            check.set_tooltip_text(choice.path)
+            if choice.path:
+                check.set_tooltip_text(choice.path)
             check.connect("toggled", self._update)
             rows.append(check)
             self.checks.append(check)
@@ -101,11 +112,11 @@ class ComparePicker(Gtk.Window):
         self.button.set_label(_("Compare"))
         self.button.set_sensitive(self.tool is not None and len(self._selected()) == 2)
 
-    def _too_big(self, older: Choice, newer: Choice) -> bool:
+    def _too_big(self, paths: list[str]) -> bool:
         """Warn once per selection about big files; True means wait for a second click."""
         if self.confirmed or not self.warn_bytes:
             return False
-        size = largest_file([older.path, newer.path])
+        size = largest_file(paths)
         if size < self.warn_bytes:
             return False
         self.warning.set_label(
@@ -122,9 +133,15 @@ class ComparePicker(Gtk.Window):
         if self.tool is None or len(selected) != 2:
             return
         older, newer = ordered(*selected)
-        if self._too_big(older, newer):
+        try:
+            paths = [older.local_path(), newer.local_path()]
+        except Exception as e:  # e.g. git failed to write the file
+            log.warning("cannot read a version to compare: %s", e)
+            self._show_error(_("Could not read the selected version."))
             return
-        if actions.launch(self.tool.command(older.path, newer.path)):
+        if self._too_big(paths):
+            return
+        if actions.launch(self.tool.command(*paths)):
             self.close()  # done; the diff tool takes over
         else:  # stay open to show why
             self._show_error(_("Could not start {tool}.").format(tool=self.tool.title))

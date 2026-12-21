@@ -90,6 +90,66 @@ class LoaderTest(unittest.TestCase):
         self.assertEqual(menu.unavailable().props.label, "Versionen: nicht verfügbar")
 
 
+    def test_groups_get_headings(self):
+        from datetime import datetime, timezone
+
+        from nautilus_versions_lib import menu
+        from nautilus_versions_lib.model import Target, Version
+        from nautilus_versions_lib.registry import Group
+
+        def v(day, source):
+            return Version(datetime(2026, 12, day, 10, tzinfo=timezone.utc), f"file:///{source}/{day}", source, (day,))
+
+        target = Target.from_path(__file__)
+        groups = [Group("git", [v(20, "git"), v(19, "git")]), Group("snapshots", [v(18, "btrfs")])]
+        now = datetime(2026, 12, 21, 12, tzinfo=timezone.utc)
+        submenu = menu.build(target, groups, max_items=1, now=now).props.menu
+        from nautilus_versions_lib.labels import format_label
+
+        def label(group, n):
+            return format_label(groups[group].versions[n].time, now)
+
+        self.assertEqual(
+            [(i.props.label, i.props.sensitive) for i in submenu.get_items()],
+            [("Git commits", False), (label(0, 0), True), ("Snapshots", False),
+             (label(1, 0), True), ("All versions…", True)],
+        )
+        # one group: no heading, as before
+        single = menu.build(target, groups[1:], max_items=5, now=now).props.menu
+        self.assertEqual([i.props.label for i in single.get_items()], [label(1, 0)])
+
+    def test_git_commits_in_menu(self):
+        import shutil
+        import subprocess
+
+        if shutil.which("git") is None:
+            self.skipTest("git not installed")
+        repo = os.path.join(self.tmp.name, "repo")
+        os.makedirs(repo)
+        env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
+                   GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.org",
+                   GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.org")
+        notes = os.path.join(repo, "notes.txt")
+
+        def git(*args):
+            subprocess.run(["git", *args], cwd=repo, env=env, check=True, capture_output=True,
+                           stdin=subprocess.DEVNULL, timeout=30)
+
+        git("init", "-q")
+        for text in ("v1", "v2"):
+            with open(notes, "w") as f:
+                f.write(text)
+            git("add", "-A")
+            git("commit", "-q", "-m", text)
+        with open(notes, "w") as f:
+            f.write("being edited")
+        with mock.patch.dict(os.environ, {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}):
+            [(label, sensitive, entries)] = self.items(notes)
+        self.assertEqual((label, sensitive, len(entries), entries[-1]), ("Versions", True, 3, "Compare…"))
+        self.assertTrue(all(LABEL.match(e) for e in entries[:-1]), entries)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp.name, "nautilus-versions", "git")))  # nothing written
+
+
 @unittest.skipIf(gi is None or not live.FS, "no live filesystem")
 class LiveLoaderTest(LoaderTest):
     def path(self, name):

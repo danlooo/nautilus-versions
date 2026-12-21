@@ -59,3 +59,7 @@ msgstr "所選版本中有一個大小為 {size}。比較它可能會使 {tool} 
 #. Compare window: button after the size warning
 msgid "Compare Anyway"
 msgstr "仍要比較"
+
+#. Compare window: a version could not be written out for comparing
+msgid "Could not read the selected version."
+msgstr "無法讀取所選版本。"

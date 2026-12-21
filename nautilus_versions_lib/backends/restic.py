@@ -48,6 +48,7 @@ def _inside(path: str, folder: str) -> bool:
 
 class ResticBackend:
     name = "restic"
+    group = "backups"
 
     def __init__(
         self,

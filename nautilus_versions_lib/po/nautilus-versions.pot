@@ -59,3 +59,7 @@ msgstr ""
 #. Compare window: button after the size warning
 msgid "Compare Anyway"
 msgstr ""
+
+#. Compare window: a version could not be written out for comparing
+msgid "Could not read the selected version."
+msgstr ""

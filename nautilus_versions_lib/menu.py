@@ -10,7 +10,8 @@ from gi.repository import Nautilus
 from . import actions
 from .i18n import _
 from .labels import DateFormats, format_label
-from .model import Target, Version
+from .model import Target
+from .registry import Group
 
 PREFIX = "NautilusVersions::"
 
@@ -27,16 +28,17 @@ def unavailable() -> Nautilus.MenuItem:
 
 def build(
     target: Target,
-    versions: list[Version],
+    groups: list[Group],
     max_items: int,
     formats: DateFormats = DateFormats(),
     now: Optional[datetime] = None,
     on_compare: Optional[Callable[[], None]] = None,
 ) -> Nautilus.MenuItem:
-    """"Versions ▸" with the newest ``max_items`` versions.
+    """"Versions ▸" with the newest ``max_items`` versions of each group.
 
-    ``versions`` must already be distinct and sorted newest first."""
-    if not versions:
+    The Nautilus 4 extension API has no separators: with more than one group,
+    each starts with a disabled heading ("Git commits", "Snapshots", "Backups")."""
+    if not groups:
         return unavailable()
 
     top = _item("Versions", _("Versions"))
@@ -44,15 +46,20 @@ def build(
     top.set_submenu(submenu)
 
     now = now or datetime.now().astimezone()
-    for index, version in enumerate(versions[:max_items]):
-        item = _item(f"Version{index}", format_label(version.time, now, formats=formats))
-        item.connect("activate", lambda _item, v=version: actions.reveal(v))
-        submenu.append_item(item)
+    index = 0
+    for number, group in enumerate(groups):
+        if len(groups) > 1:
+            submenu.append_item(_item(f"Group{number}", group.title, sensitive=False))
+        for version in group.versions[:max_items]:
+            item = _item(f"Version{index}", format_label(version.time, now, formats=formats))
+            item.connect("activate", lambda _item, v=version: actions.reveal(v))
+            submenu.append_item(item)
+            index += 1
 
-    if len(versions) > max_items:
-        # The Nautilus 4 extension API has no separators.
+    if any(len(group.versions) > max_items for group in groups):
+        everything = [v for group in groups for v in group.versions]
         item = _item("All", _("All versions…"))
-        item.connect("activate", lambda _item: actions.show_all(target.path, versions))
+        item.connect("activate", lambda _item: actions.show_all(target.path, everything))
         submenu.append_item(item)
 
     if on_compare is not None:

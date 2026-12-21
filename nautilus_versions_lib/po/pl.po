@@ -59,3 +59,7 @@ msgstr "Jedna z wybranych wersji ma {size}. Porównanie może spowolnić lub zaw
 #. Compare window: button after the size warning
 msgid "Compare Anyway"
 msgstr "Porównaj mimo to"
+
+#. Compare window: a version could not be written out for comparing
+msgid "Could not read the selected version."
+msgstr "Nie można odczytać wybranej wersji."

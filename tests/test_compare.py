@@ -8,6 +8,7 @@ from nautilus_versions_lib.compare import (
 )
 from nautilus_versions_lib.labels import DateFormats
 from nautilus_versions_lib.model import Version
+from nautilus_versions_lib.registry import Group
 
 NOW = datetime(2026, 12, 21, 12, 0, tzinfo=timezone(timedelta(hours=1)))
 
@@ -48,9 +49,28 @@ class ChoicesTest(unittest.TestCase):
             Version(NOW - timedelta(days=3), "file:///snap/1/a%20b.txt", "t", None),
             Version(NOW, "sftp://host/a", "t", None),  # not local: left out
         ]
-        result = choices("/home/a b.txt", versions, DateFormats(), now=NOW, tz=NOW.tzinfo)
+        result = choices("/home/a b.txt", [Group("snapshots", versions)], DateFormats(), now=NOW, tz=NOW.tzinfo)
         self.assertEqual([c.label for c in result], ["Current version", "Today 11:00", "18 Dec 2026 12:00"])
         self.assertEqual([c.path for c in result], ["/home/a b.txt", "/snap/2/a b.txt", "/snap/1/a b.txt"])
+        self.assertEqual([c.group for c in result], ["", "Snapshots", "Snapshots"])
+
+    def test_git_versions_written_only_when_compared(self):
+        written = []
+
+        def materialize():
+            written.append(1)
+            return "/run/git/abc/f"
+
+        version = Version(NOW - timedelta(hours=2), "file:///run/git/abc/f", "git", ("git", "abc"),
+                          materialize=materialize)
+        snap = Version(NOW - timedelta(hours=1), "file:///snap/2/f", "btrfs", None)
+        result = choices("/home/f", [Group("git", [version]), Group("snapshots", [snap])],
+                         DateFormats(), now=NOW, tz=NOW.tzinfo)
+        self.assertEqual([c.group for c in result], ["", "Git commits", "Snapshots"])
+        self.assertEqual((result[1].path, written), ("", []))
+        self.assertEqual(result[1].local_path(), "/run/git/abc/f")
+        self.assertEqual(result[2].local_path(), "/snap/2/f")
+        self.assertEqual(written, [1])
 
     def test_ordered_older_first(self):
         old, new = Choice("old", "/o", NOW - timedelta(1)), Choice("new", "/n", NOW)

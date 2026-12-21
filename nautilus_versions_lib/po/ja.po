@@ -59,3 +59,7 @@ msgstr "選択したバージョンの 1 つは {size} あります。比較す�
 #. Compare window: button after the size warning
 msgid "Compare Anyway"
 msgstr "それでも比較"
+
+#. Compare window: a version could not be written out for comparing
+msgid "Could not read the selected version."
+msgstr "選択したバージョンを読み込めませんでした。"

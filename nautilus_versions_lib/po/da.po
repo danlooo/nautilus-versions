@@ -59,3 +59,7 @@ msgstr "En af de valgte versioner fylder {size}. Sammenligning kan gøre {tool} 
 #. Compare window: button after the size warning
 msgid "Compare Anyway"
 msgstr "Sammenlign alligevel"
+
+#. Compare window: a version could not be written out for comparing
+msgid "Could not read the selected version."
+msgstr "Den valgte version kunne ikke læses."

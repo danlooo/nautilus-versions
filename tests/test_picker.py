@@ -114,6 +114,52 @@ class PickerTest(unittest.TestCase):
             finally:
                 window.destroy()
 
+    def test_group_headings_and_git_written_on_compare(self):
+        from nautilus_versions_lib.compare import Choice
+
+        written = []
+        choices = [
+            Choice("Current version", "/home/f", NOW),
+            Choice("Today 10:00", "", NOW - timedelta(hours=2), "Git commits",
+                   lambda: written.append(1) or "/run/git/f"),
+            Choice("Yesterday 9:00", "/snap/1/f", NOW - timedelta(days=1), "Snapshots"),
+        ]
+        window = self.picker.ComparePicker("/home/f", choices, self.tool)
+        try:
+            rows = []
+            listbox = window.checks[0].get_parent().get_parent()
+            child = listbox.get_first_child()
+            while child is not None:
+                rows.append(type(child.get_child()).__name__ + ":" + (child.get_child().get_label() or ""))
+                child = child.get_next_sibling()
+            self.assertEqual(rows, ["CheckButton:Current version", "Label:Git commits", "CheckButton:Today 10:00",
+                                    "Label:Snapshots", "CheckButton:Yesterday 9:00"])
+            self.assertEqual(written, [])  # nothing written when the window opens
+            with mock.patch.object(self.picker.actions, "launch", return_value=True) as launch:
+                window.button.emit("clicked")
+            launch.assert_called_once_with(["/usr/bin/meld", "/run/git/f", "/home/f"])
+            self.assertEqual(written, [1])
+        finally:
+            window.destroy()
+
+    def test_unreadable_version_is_shown(self):
+        from nautilus_versions_lib.compare import Choice
+
+        def fails():
+            raise OSError("git cat-file failed")
+
+        choices = [Choice("Current version", "/home/f", NOW),
+                   Choice("Today 10:00", "", NOW - timedelta(hours=2), "Git commits", fails)]
+        window = self.picker.ComparePicker("/home/f", choices, self.tool)
+        try:
+            with mock.patch.object(self.picker.actions, "launch") as launch, \
+                    self.assertLogs("nautilus-versions", "WARNING"):
+                window.button.emit("clicked")
+            launch.assert_not_called()
+            self.assertEqual(window.error.get_label(), "Could not read the selected version.")
+        finally:
+            window.destroy()
+
     def test_compare_launches_older_left(self):
         self.window.checks[0].set_active(False)
         self.window.checks[2].set_active(True)
