@@ -1,8 +1,8 @@
 # Copy to ~/.config/nautilus-versions/config.toml and restart Nautilus (nautilus -q).
 # Every setting is optional.
 
-# Versions shown directly in the menu; the rest via "All versions…".
-max_menu_items = 15
+# Versions shown directly in the menu per backend; the rest via "All versions…".
+max_menu_items = 8
 
 # With Nautilus: open a clicked version (and "All versions…") in a new window. false: in the
 # window the menu was opened from (falls back to a new window if Nautilus

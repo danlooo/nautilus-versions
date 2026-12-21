@@ -20,7 +20,7 @@ Right-click a file or folder in Nautilus (43+) and open an earlier version of it
 ```
 Versions  ▸  Compare…
              Restore…
-             All versions…          (only if a group has more than max_menu_items, default 15)
+             All versions…          (only if a group has more than max_menu_items, default 8)
              git commits            (heading, disabled; always shown, also for a single group)
              Today 9:52
              18 Dec 2026 11:00
@@ -41,7 +41,7 @@ Versions  ▸  Compare…               (the right-clicked copy is listed by its
              Yesterday 18:00
 ```
 
-- **Groups:** one per backend, with a heading that names it: "git commits", "btrfs snapshots", "zfs snapshots", "restic backups", "borg backups", in the order of `backends` in the config. Each shows up to `max_menu_items` versions. The Nautilus 4 extension API has no separators, so a group starts with a disabled heading, always, also when only one backend has versions. The Compare window uses the same groups and headings.
+- **Groups:** one per backend, with a heading that names it: "git commits", "btrfs snapshots", "zfs snapshots", "restic backups", "borg backups", in the order of `backends` in the config. Each shows up to `max_menu_items` versions (default 8); a disabled "and {count} more" follows when there are more. The Nautilus 4 extension API has no separators, so a group starts with a disabled heading, always, also when only one backend has versions. The Compare window uses the same groups and headings.
 
 | Situation | Menu |
 |---|---|

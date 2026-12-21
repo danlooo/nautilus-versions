@@ -105,6 +105,11 @@ def build(
             item.connect("activate", lambda _item, v=version: actions.reveal(v, new_window, open_with))
             submenu.append_item(item)
             index += 1
-
+        if len(group.versions) > max_items:
+            submenu.append_item(_item(
+                scope, f"More{number}",
+                _("and {count} more").format(count=len(group.versions) - max_items),
+                sensitive=False,
+            ))
 
     return top

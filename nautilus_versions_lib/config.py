@@ -22,7 +22,7 @@ class Location:
 
 @dataclass(frozen=True)
 class Config:
-    max_menu_items: int = 15
+    max_menu_items: int = 8
     open_in_new_window: bool = True
     """Open versions in a new window; False: in the window the menu came from."""
     open_with: str = "nautilus"

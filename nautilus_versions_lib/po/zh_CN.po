@@ -20,6 +20,11 @@ msgstr "版本：不可用"
 msgid "All versions…"
 msgstr "所有版本…"
 
+#. Disabled entry after a backend's versions when it has more than are shown;
+#. {count} is the number not shown
+msgid "and {count} more"
+msgstr "还有 {count} 个"
+
 #. Last submenu entry; opens a window to pick two versions to compare
 msgid "Compare…"
 msgstr "比较…"

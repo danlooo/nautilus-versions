@@ -208,8 +208,8 @@ class LoaderTest(unittest.TestCase):
 
         self.assertEqual(
             [(i.props.label, i.props.sensitive) for i in submenu.get_items()],
-            [("All versions…", True), ("git commits", False), (label(0, 0), True), ("btrfs snapshots", False),
-             (label(1, 0), True)],
+            [("All versions…", True), ("git commits", False), (label(0, 0), True), ("and 1 more", False),
+             ("btrfs snapshots", False), (label(1, 0), True)],
         )
         # one group: still with its heading
         single = menu.build(target, groups[1:], max_items=5, now=now).props.menu
@@ -272,7 +272,8 @@ class LiveLoaderTest(LoaderTest):
         self.ext.config = config.Config(max_menu_items=1)
         [(_, _, entries)] = self.items(self.path("notes.txt"))
         self.assertEqual(entries[:4], ["Compare…", "Restore…", "All versions…", self.heading()])
-        self.assertEqual(len(entries), 5)
+        self.assertEqual(len(entries), 6)
+        self.assertRegex(entries[5], r"^and \d+ more$")
 
     def test_inside_a_snapshot(self):
         if live.FS != "btrfs":

@@ -20,6 +20,11 @@ msgstr "Verziók: nem érhetők el"
 msgid "All versions…"
 msgstr "Összes verzió…"
 
+#. Disabled entry after a backend's versions when it has more than are shown;
+#. {count} is the number not shown
+msgid "and {count} more"
+msgstr "és még {count}"
+
 #. Last submenu entry; opens a window to pick two versions to compare
 msgid "Compare…"
 msgstr "Összehasonlítás…"

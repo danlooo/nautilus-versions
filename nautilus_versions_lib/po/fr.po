@@ -20,6 +20,11 @@ msgstr "Versions : non disponibles"
 msgid "All versions…"
 msgstr "Toutes les versions…"
 
+#. Disabled entry after a backend's versions when it has more than are shown;
+#. {count} is the number not shown
+msgid "and {count} more"
+msgstr "et {count} de plus"
+
 #. Last submenu entry; opens a window to pick two versions to compare
 msgid "Compare…"
 msgstr "Comparer…"

@@ -71,7 +71,7 @@ class CompletenessTest(unittest.TestCase):
 
     def test_code_has_strings(self):
         self.assertEqual(msgids_in_code(), {
-            "Versions", "Versions: not available", "All versions…",
+            "Versions", "Versions: not available", "All versions…", "and {count} more",
             "Compare…", "Compare Versions", "Pick two versions to compare.", "Current version", "Compare",
             "No diff tool found. Install Meld or Visual Studio Code.",
             "No diff tool for folders found. Install Meld or KDiff3.",
