@@ -63,3 +63,27 @@ msgstr "Trotzdem vergleichen"
 #. Compare window: a version could not be written out for comparing
 msgid "Could not read the selected version."
 msgstr "Die ausgewählte Version konnte nicht gelesen werden."
+
+#. Context menu on a file or folder inside a snapshot or backup: copy it back
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+#. Tooltip of Restore: the copy goes next to the original, or takes its name if it was deleted
+msgid "Copy back to where it came from, without replacing anything"
+msgstr "Zurück an den ursprünglichen Ort kopieren, ohne etwas zu ersetzen"
+
+#. Notification when Restore failed; keep {name} as is
+msgid "Could not restore {name}"
+msgstr "{name} konnte nicht wiederhergestellt werden"
+
+#. Versions menu: opens a window to pick a version to copy back
+msgid "Restore…"
+msgstr "Wiederherstellen…"
+
+#. Restore window: title
+msgid "Restore Version"
+msgstr "Version wiederherstellen"
+
+#. Restore window: explanation above the list of versions
+msgid "Pick the version to copy back. It is placed next to the current one, which stays as it is."
+msgstr "Wählen Sie die Version, die zurückkopiert werden soll. Sie wird neben die aktuelle gelegt, die unverändert bleibt."

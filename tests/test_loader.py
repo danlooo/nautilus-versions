@@ -92,6 +92,33 @@ class LoaderTest(unittest.TestCase):
             self.assertEqual(self.items("/proc/self/status", "/proc/self/stat"), expected)
         self.assertEqual(self.ext.get_file_items([]), [])
 
+    def test_restore_inside_a_snapshot(self):
+        snap = os.path.join(self.tmp.name, "snap")
+        os.makedirs(snap)
+        for name in ("a.txt", "b.txt"):
+            open(os.path.join(snap, name), "w").close()
+
+        class Snapshots:
+            name, title = "fake", "fake snapshots"
+
+            def probe(self, target):
+                return False
+
+            def versions(self, target):
+                return []
+
+            def original_of(self, directory):
+                return "/live" if directory == snap else None
+
+        self.ext.backends = [Snapshots()]
+        a, b = os.path.join(snap, "a.txt"), os.path.join(snap, "b.txt")
+        self.assertEqual(self.items(a, b), [("Versions", True, ["Restore"])])
+        self.assertEqual(self.items(a, self.tmp.name), [])  # every selected item must have an origin
+        with mock.patch("nautilus_versions_lib.actions.restore") as restore:
+            self.ext.get_file_items([FileInfo(a)])[0].props.menu.get_items()[0].activate()
+        items = restore.call_args.args[0]
+        self.assertEqual([(r.source, r.original) for r in items], [(a, "/live/a.txt")])
+
     def test_translated_menu_text(self):
         from nautilus_versions_lib import menu
 
@@ -157,9 +184,9 @@ class LoaderTest(unittest.TestCase):
             f.write("being edited")
         with mock.patch.dict(os.environ, {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}):
             [(label, sensitive, entries)] = self.items(notes)
-        self.assertEqual((label, sensitive, entries[:2], len(entries)),
-                         ("Versions", True, ["Compare…", "git commits"], 4))
-        self.assertTrue(all(LABEL.match(e) for e in entries[2:]), entries)
+        self.assertEqual((label, sensitive, entries[:3], len(entries)),
+                         ("Versions", True, ["Compare…", "Restore…", "git commits"], 5))
+        self.assertTrue(all(LABEL.match(e) for e in entries[3:]), entries)
         self.assertFalse(os.path.exists(os.path.join(self.tmp.name, "nautilus-versions", "git")))  # nothing written
 
 
@@ -172,9 +199,9 @@ class LiveLoaderTest(LoaderTest):
         [(label, sensitive, entries)] = self.items(self.path("notes.txt"))
         # a heading even for one source; Compare… is always there (without a diff
         # tool its window says what to install)
-        self.assertEqual((label, sensitive, entries[:2], len(entries)),
-                         ("Versions", True, ["Compare…", self.heading()], 4))
-        self.assertTrue(all(LABEL.match(e) for e in entries[2:]), entries)
+        self.assertEqual((label, sensitive, entries[:3], len(entries)),
+                         ("Versions", True, ["Compare…", "Restore…", self.heading()], 5))
+        self.assertTrue(all(LABEL.match(e) for e in entries[3:]), entries)
 
     def heading(self):
         return {"btrfs": "btrfs snapshots", "zfs": "zfs snapshots", "restic": "restic backups", "borg": "borg backups",
@@ -185,8 +212,8 @@ class LiveLoaderTest(LoaderTest):
 
         self.ext.config = config.Config(max_menu_items=1)
         [(_, _, entries)] = self.items(self.path("notes.txt"))
-        self.assertEqual(entries[:3], ["Compare…", "All versions…", self.heading()])
-        self.assertEqual(len(entries), 4)
+        self.assertEqual(entries[:4], ["Compare…", "Restore…", "All versions…", self.heading()])
+        self.assertEqual(len(entries), 5)
 
     def test_not_available(self):
         expected = [("Versions: not available", False, None)]
@@ -199,7 +226,7 @@ class LiveLoaderTest(LoaderTest):
             self.assertNotIn("git commits", [e for _, _, entries in items for e in entries or []])
             return
         [(label, _, entries)] = show(self.ext.get_background_items(FileInfo(self.path("dir"))))
-        self.assertEqual((label, entries[:2], len(entries)), ("Versions", ["Compare…", self.heading()], 5))
+        self.assertEqual((label, entries[:3], len(entries)), ("Versions", ["Compare…", "Restore…", self.heading()], 6))
 
     def installed(self, *names):
         return mock.patch(
@@ -217,6 +244,24 @@ class LiveLoaderTest(LoaderTest):
             entry.activate()
         [(_, _, tool, folders)] = [c.args for c in open_picker.call_args_list]
         return tool, folders
+
+    def test_restore_entry_copies_the_picked_version_back(self):
+        from nautilus_versions_lib import restore
+
+        target = self.path("notes.txt")
+        [item] = self.ext.get_file_items([FileInfo(target)])
+        [entry] = [i for i in item.props.menu.get_items() if i.props.label == "Restore…"]
+        with mock.patch("nautilus_versions.picker.open_restore") as open_restore:
+            entry.activate()
+        [(path, choices, _new_window)] = [c.args for c in open_restore.call_args_list]
+        self.assertEqual((path, [c.group for c in choices]), (target, [self.heading()] * 2))  # no "Current version"
+        oldest = choices[-1]
+        found = restore.Restorable(oldest.local_path(), target, make_writable=oldest.materialize is not None)
+        restored = restore.restore_now(found)
+        self.addCleanup(os.unlink, restored)
+        with open(restored) as f:
+            self.assertEqual(f.read().strip(), "v1")
+        self.assertEqual(os.path.dirname(restored), live.data_dir())
 
     def test_compare_entry_finds_tool_on_click(self):
         with self.installed("code"):

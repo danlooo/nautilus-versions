@@ -6,7 +6,7 @@ fulfils ``Backend`` and register a factory in ``registry.FACTORIES``.
 
 from __future__ import annotations
 
-from typing import Protocol
+from typing import Optional, Protocol
 
 from ..model import Target, Version
 
@@ -26,3 +26,10 @@ class Backend(Protocol):
         """All versions found, in any order, possibly with duplicates.
 
         Deduplication and sorting happen in ``registry.lookup``."""
+
+    def original_of(self, directory: str) -> "Optional[str]":
+        """For Restore: the live folder that ``directory``, a folder inside one of
+        this backend's snapshots or backups, was taken of; else None.
+
+        Runs for every right-click, like ``probe``: keep it as cheap. Optional:
+        a backend without it offers no Restore."""

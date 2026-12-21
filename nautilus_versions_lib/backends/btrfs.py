@@ -19,6 +19,7 @@ from .. import log
 from ..cache import TTLCache
 from ..config import Location
 from ..model import Target, Version
+from . import fs
 from .snapshot_dirs import BTRFS_LAYOUTS, Snapshot, ancestors, candidates, directory_of, versions_in
 
 SUBVOL_ROOT_INODE = 256  # BTRFS_FIRST_FREE_OBJECTID
@@ -27,11 +28,13 @@ SUBVOL_ROOT_INODE = 256  # BTRFS_FIRST_FREE_OBJECTID
 _INFO_SIZE = 504
 _IOC_GET_SUBVOL_INFO = (2 << 30) | (_INFO_SIZE << 16) | (0x94 << 8) | 60
 _OFF_TREEID = 0
+_OFF_FLAGS = 288
 _OFF_UUID = 296
 _OFF_PARENT_UUID = 312
 _OFF_OTIME = 392  # struct btrfs_ioctl_timespec { u64 sec; u32 nsec; } (16 bytes)
 
 _NIL_UUID = UUID(int=0)
+ROOT_SUBVOL_RDONLY = 1 << 0  # BTRFS_ROOT_SUBVOL_RDONLY in GET_SUBVOL_INFO's flags (not BTRFS_SUBVOL_RDONLY)
 
 
 @dataclass(frozen=True)
@@ -40,10 +43,22 @@ class SubvolInfo:
     uuid: UUID
     parent_uuid: Optional[UUID]
     otime: datetime
+    flags: int = 0
+
+    @property
+    def read_only(self) -> bool:
+        return bool(self.flags & ROOT_SUBVOL_RDONLY)
+
+    @property
+    def is_snapshot(self) -> bool:
+        """A read-only snapshot, as btrbk and snapper make. A writable one (e.g.
+        ``/`` after a snapper rollback, or Timeshift's) counts as a live subvolume."""
+        return self.read_only and self.parent_uuid is not None
 
     @classmethod
     def unpack(cls, buf: bytes) -> "SubvolInfo":
         (treeid,) = struct.unpack_from("=Q", buf, _OFF_TREEID)
+        (flags,) = struct.unpack_from("=Q", buf, _OFF_FLAGS)
         sec, nsec = struct.unpack_from("=QI", buf, _OFF_OTIME)
         parent = UUID(bytes=bytes(buf[_OFF_PARENT_UUID : _OFF_PARENT_UUID + 16]))
         return cls(
@@ -51,6 +66,7 @@ class SubvolInfo:
             uuid=UUID(bytes=bytes(buf[_OFF_UUID : _OFF_UUID + 16])),
             parent_uuid=None if parent == _NIL_UUID else parent,
             otime=datetime.fromtimestamp(sec + nsec / 1e9, tz=timezone.utc),
+            flags=flags,
         )
 
 
@@ -67,6 +83,10 @@ def subvol_info(directory: str) -> SubvolInfo:
     return SubvolInfo.unpack(buf)
 
 
+def btrfs_mountpoints(read: Callable[[], str] = fs._read_mountinfo) -> list[str]:
+    return [m.mountpoint for m in fs.parse_mountinfo(read()) if m.fstype == "btrfs"]
+
+
 class BtrfsBackend:
     name = "btrfs"
     title = "btrfs snapshots"  # menu heading, never translated
@@ -78,12 +98,17 @@ class BtrfsBackend:
         cache_seconds: float = 30.0,
         info: Callable[[str], SubvolInfo] = subvol_info,
         stat: Callable[[str], os.stat_result] = os.stat,
+        mountpoints: Callable[[], list[str]] = btrfs_mountpoints,
+        listdir: Callable[[str], list[str]] = os.listdir,
     ):
         self.locations = tuple(locations)
         self.layouts = tuple(layouts)
         self._info = info
         self._stat = stat
+        self._mountpoints = mountpoints
+        self._listdir = listdir
         self._snapshots: TTLCache[list[Snapshot]] = TTLCache(cache_seconds)
+        self._originals: TTLCache[Optional[str]] = TTLCache(cache_seconds)
 
     def probe(self, target: Target) -> bool:
         try:
@@ -136,3 +161,48 @@ class BtrfsBackend:
         snapshots = self.snapshots_of(root, self._info(root).uuid)
         relative = os.path.relpath(target.path, root)
         return versions_in(snapshots, relative, self.name)
+
+    # --- restore: from a snapshot back to the live subvolume
+
+    def original_of(self, directory: str) -> Optional[str]:
+        """The live folder that ``directory``, inside a read-only snapshot, was taken of.
+
+        One ioctl when ``directory`` is not in a snapshot. Else the snapshot's
+        original subvolume is the one whose uuid is the snapshot's parent_uuid;
+        it is looked for, cached per parent_uuid, among the mounted btrfs
+        subvolumes, the folders above the snapshot and the folders next to those
+        (``/data`` for ``/.snapshots/data.1``)."""
+        info = self._info(directory)
+        if not info.is_snapshot:
+            return None
+        root = self.subvolume_root(directory)
+        original = self._originals.get_or_compute(info.parent_uuid, lambda: self._find(info.parent_uuid, root))
+        if original is None:
+            return None
+        relative = os.path.relpath(directory, root)
+        return original if relative == "." else os.path.join(original, relative)
+
+    def _find(self, uuid: UUID, snapshot_root: str) -> Optional[str]:
+        above = [p for p in ancestors(snapshot_root) if p != snapshot_root]
+        for path in self._original_candidates(above):
+            try:
+                if self._stat(path).st_ino == SUBVOL_ROOT_INODE and self._info(path).uuid == uuid:
+                    return path
+            except OSError:
+                continue
+        log.debug("btrfs: original subvolume %s of %s not found", uuid, snapshot_root)
+        return None
+
+    def _original_candidates(self, above: list[str]) -> Iterable[str]:
+        try:
+            yield from self._mountpoints()
+        except OSError:
+            pass
+        yield from above
+        for folder in above:
+            try:
+                names = sorted(self._listdir(folder))
+            except OSError:
+                continue
+            for name in names:
+                yield os.path.join(folder, name)

@@ -18,7 +18,7 @@ from nautilus_versions_lib.model import Target  # noqa: E402
 try:  # the compare window needs the GTK 4 typelib (gir1.2-gtk-4.0)
     from nautilus_versions_lib import picker  # noqa: E402
 except (ImportError, ValueError) as e:
-    log.info("Compare… disabled: %s", e)
+    log.info("Compare… and Restore… disabled: %s", e)
     picker = None
 
 INTERFACE_SCHEMA = "org.gnome.desktop.interface"
@@ -59,6 +59,19 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
 
         return open_window
 
+    def _restore_action(self, target, groups, formats):
+        """Opens the window to pick a version to copy back, or None without GTK 4 or versions."""
+        if picker is None or not groups:
+            return None
+
+        def open_window():
+            picker.open_restore(
+                target.path, compare.choices(target.path, groups, formats, current=False),
+                self.config.open_in_new_window,
+            )
+
+        return open_window
+
     def _date_formats(self):
         """Nautilus's translated date patterns, in GNOME's 12/24-hour clock format."""
         clock_12h = self.interface is not None and self.interface.get_string("clock-format") == "12h"
@@ -67,9 +80,27 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
     def get_file_items(self, files):
         if not files:
             return []
+        restore = self._restore(files)
+        if restore:  # inside a snapshot or backup: Versions ▸ Restore
+            return restore
         if len(files) > 1:
             return self._unavailable(files[0])
         return self._items(files[0])
+
+    def _restore(self, files):
+        """"Versions ▸ Restore" if every selected item is inside a snapshot or backup."""
+        try:
+            paths = []
+            for file_info in files:
+                path = file_info.get_location().get_path() if file_info.get_uri_scheme() == "file" else None
+                if not path:
+                    return []
+                paths.append(path)
+            items = registry.restorables(self.backends, paths)
+            return [menu.restore(items, self.config.open_in_new_window)] if items else []
+        except Exception:  # never break Nautilus's context menu
+            log.exception("failed to check for restore")
+            return []
 
     def get_background_items(self, folder):
         return self._items(folder)
@@ -125,6 +156,7 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
             return [menu.build(
                 target, groups, self.config.max_menu_items, formats,
                 on_compare=self._compare_action(target, groups, formats),
+                on_restore=self._restore_action(target, groups, formats),
                 new_window=self.config.open_in_new_window,
                 open_with=self.config.open_with,
             )]

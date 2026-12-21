@@ -84,6 +84,14 @@ class ZfsTest(unittest.TestCase):
     def times_by_name(self, versions):
         return {os.path.relpath(v.uri.removeprefix("file://"), self.snapdir).split("/")[0]: v.time for v in versions}
 
+    def test_original_of(self):
+        snap = os.path.join(self.snapdir, "daily-1")
+        self.assertEqual(self.backend.original_of(os.path.join(snap, "dir")), os.path.join(self.ds, "dir"))
+        self.assertEqual(self.backend.original_of(snap), self.ds)
+        self.assertIsNone(self.backend.original_of(self.snapdir))  # the list of snapshots itself
+        self.assertIsNone(self.backend.original_of(os.path.join(self.ds, "dir")))  # live
+        self.assertIsNone(self.backend.original_of("/elsewhere/.zfs/snapshot/x/dir"))  # not on zfs
+
     def test_probe(self):
         outside = os.path.join(self.root, "outside.txt")
         open(outside, "w").close()

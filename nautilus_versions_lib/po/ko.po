@@ -63,3 +63,27 @@ msgstr "그래도 비교"
 #. Compare window: a version could not be written out for comparing
 msgid "Could not read the selected version."
 msgstr "선택한 버전을 읽을 수 없습니다."
+
+#. Context menu on a file or folder inside a snapshot or backup: copy it back
+msgid "Restore"
+msgstr "복원"
+
+#. Tooltip of Restore: the copy goes next to the original, or takes its name if it was deleted
+msgid "Copy back to where it came from, without replacing anything"
+msgstr "아무것도 바꾸지 않고 원래 위치로 복사합니다"
+
+#. Notification when Restore failed; keep {name} as is
+msgid "Could not restore {name}"
+msgstr "{name}을(를) 복원할 수 없습니다"
+
+#. Versions menu: opens a window to pick a version to copy back
+msgid "Restore…"
+msgstr "복원…"
+
+#. Restore window: title
+msgid "Restore Version"
+msgstr "버전 복원"
+
+#. Restore window: explanation above the list of versions
+msgid "Pick the version to copy back. It is placed next to the current one, which stays as it is."
+msgstr "다시 복사할 버전을 고르세요. 현재 버전 옆에 놓이며 현재 버전은 그대로 유지됩니다."

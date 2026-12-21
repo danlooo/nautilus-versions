@@ -59,6 +59,7 @@ def creation_times(dataset: str) -> dict[str, datetime]:
 # times from later backend instances. The inode number changes when a
 # snapshot is destroyed and re-created under the same name.
 CreationCache = dict[tuple[str, str, int], datetime]
+SNAPSHOT_MARKER = "/.zfs/snapshot/"
 _CREATION: CreationCache = {}
 
 
@@ -153,3 +154,16 @@ class ZfsBackend:
             return []
         relative = os.path.relpath(target.path, mount.mountpoint)
         return versions_in(self.snapshots_of(mount), relative, self.name)
+
+    def original_of(self, directory: str) -> Optional[str]:
+        """The live folder that ``directory``, inside ``<dataset>/.zfs/snapshot/<name>``, was taken of."""
+        head, marker, tail = (directory.rstrip("/") + "/").partition(SNAPSHOT_MARKER)
+        name, _, rest = tail.partition("/")
+        if not marker or not name or not head:
+            return None
+        try:
+            if self._fs_type(directory) != fs.ZFS_SUPER_MAGIC:
+                return None
+        except OSError:
+            return None
+        return os.path.join(head, rest.rstrip("/")) if rest.strip("/") else head

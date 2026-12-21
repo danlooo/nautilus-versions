@@ -79,6 +79,9 @@ class CompletenessTest(unittest.TestCase):
             "A selected version is {size}. Comparing it can make {tool} slow or unresponsive.",
             "Compare Anyway",
             "Could not read the selected version.",
+            "Restore", "Copy back to where it came from, without replacing anything", "Could not restore {name}",
+            "Restore…", "Restore Version",
+            "Pick the version to copy back. It is placed next to the current one, which stays as it is.",
         })
 
     def test_every_po_translates_every_string(self):

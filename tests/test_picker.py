@@ -166,3 +166,50 @@ class PickerTest(unittest.TestCase):
         with mock.patch.object(self.picker.actions, "launch") as launch:
             self.window.button.emit("clicked")
         launch.assert_called_once_with(["/usr/bin/meld", "/snap/1/f", "/snap/2/f"])
+
+
+@unittest.skipUnless(DISPLAY, "needs GTK 4 and a display")
+class RestorePickerTest(unittest.TestCase):
+    def setUp(self):
+        from nautilus_versions_lib import picker
+        from nautilus_versions_lib.compare import Choice
+
+        self.picker = picker
+        self.git_written = []
+        self.choices = [
+            Choice("Today 11:00", "/snap/2/f", NOW - timedelta(hours=1), "btrfs snapshots"),
+            Choice("Yesterday 9:00", "", NOW - timedelta(days=1), "git commits",
+                   materialize=lambda: self.git_written.append(1) or "/run/git/abc/f"),
+        ]
+        self.window = picker.RestorePicker("/home/f", self.choices)
+
+    def tearDown(self):
+        self.window.destroy()
+
+    def test_one_at_a_time_newest_first(self):
+        self.assertEqual([c.get_active() for c in self.window.checks], [True, False])
+        self.window.checks[1].set_active(True)
+        self.assertEqual([c.get_active() for c in self.window.checks], [False, True])
+        self.assertTrue(self.window.button.get_sensitive())
+        self.assertEqual(self.window.button.get_label(), "Restore")
+
+    def test_restores_picked_version_and_closes(self):
+        self.window.present()
+        self.window.checks[1].set_active(True)
+        with mock.patch.object(self.picker.actions, "restore") as restore:
+            self.window.button.emit("clicked")
+        [(items, new_window)] = [c.args for c in restore.call_args_list]
+        self.assertEqual([(i.source, i.original, i.make_writable) for i in items],
+                         [("/run/git/abc/f", "/home/f", True)])
+        self.assertEqual(self.git_written, [1])  # written only on click
+        self.assertFalse(self.window.get_visible())
+
+    def test_unreadable_version_is_shown(self):
+        self.window.present()
+        self.window.checks[1].set_active(True)
+        with mock.patch.object(self.picker.actions, "restore") as restore, \
+                mock.patch.object(type(self.choices[1]), "local_path", side_effect=OSError("git failed")):
+            self.window.button.emit("clicked")
+        restore.assert_not_called()
+        self.assertEqual(self.window.error.get_label(), "Could not read the selected version.")
+        self.assertTrue(self.window.get_visible())

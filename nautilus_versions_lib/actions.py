@@ -1,6 +1,5 @@
 """What happens when a menu entry is clicked.
 
-Future actions (restore next to the original, compare with meld) go here.
 ``gi`` is imported lazily so the folder helpers can be tested without it.
 """
 
@@ -16,6 +15,8 @@ from typing import Iterable, Optional
 from urllib.parse import unquote, urlparse
 
 from . import log
+from . import restore as restore_
+from .i18n import _
 from .model import Version
 
 RUNTIME_SUBDIR = "nautilus-versions"
@@ -201,3 +202,62 @@ def show_all(target_path: str, versions: list[Version], new_window: bool = True)
     """Open a folder with a symlink for each version."""
     folder = versions_folder(target_path, versions)
     _show(Path(folder).as_uri(), True, new_window)
+
+
+def _notify_failure(name: str, error: str) -> None:
+    """A desktop notification from Nautilus; only a log entry outside it."""
+    log.warning("cannot restore %s: %s", name, error)
+    try:
+        from gi.repository import Gio
+
+        app = Gio.Application.get_default()
+        if app is None:
+            return
+        notification = Gio.Notification.new(_("Could not restore {name}").format(name=name))
+        notification.set_body(error)
+        app.send_notification(None, notification)
+    except Exception as e:  # never break a click
+        log.warning("cannot show a notification: %s", e)
+
+
+def restore(items: list[restore_.Restorable], new_window: bool = True) -> None:
+    """Copy versions back next to their originals, in the background.
+
+    Each copy runs as its own ``cp``; Nautilus stays responsive. When all are
+    done, the restored files are shown selected. Failures are notified."""
+    from gi.repository import Gio, GLib
+
+    restored: list[str] = []
+    remaining = [len(items)]
+
+    def one_done() -> None:
+        remaining[0] -= 1
+        if remaining[0] == 0 and restored:
+            uris = [Path(p).as_uri() for p in restored]
+            if len(uris) == 1 and not new_window and _open_in_active_window(uris[0]):
+                return
+            _file_manager("ShowItems", uris)
+
+    def copied(process, result, p):
+        name = os.path.basename(p.restorable.original)
+        try:
+            _, _, stderr = process.communicate_utf8_finish(result)
+            if not process.get_successful():
+                raise OSError(stderr.strip() or "cp failed")
+            restored.append(restore_.finish(p))
+        except (OSError, GLib.Error) as e:
+            restore_.discard(p)
+            _notify_failure(name, getattr(e, "message", None) or str(e))
+        one_done()
+
+    for item in items:
+        try:
+            p = restore_.plan(item)
+            process = Gio.Subprocess.new(
+                restore_.copy_command(item.source, p.temporary),
+                Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_PIPE,
+            )
+            process.communicate_utf8_async(None, None, copied, p)
+        except (OSError, GLib.Error) as e:
+            _notify_failure(os.path.basename(item.original), getattr(e, "message", None) or str(e))
+            one_done()

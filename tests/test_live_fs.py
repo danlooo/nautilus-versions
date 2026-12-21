@@ -20,7 +20,7 @@ import time
 import unittest
 from unittest import mock
 
-from nautilus_versions_lib import actions, config, registry
+from nautilus_versions_lib import actions, config, registry, restore
 from nautilus_versions_lib.backends.git import GitBackend
 from nautilus_versions_lib.model import Target
 from tests import live
@@ -74,6 +74,22 @@ class Scenario:
 
     def test_other_filesystem_has_no_backend(self):
         self.assertIsNone(lookup("/proc/self/status"))
+
+    def test_restore_next_to_the_original(self):
+        target = self.path("notes.txt")
+        oldest = actions.local_path(lookup(target)[-1])
+        [found] = registry.restorables(registry.build(config.Config()), [oldest])
+        self.assertEqual(found.original, target)
+        restored = restore.restore_now(found)
+        self.addCleanup(os.unlink, restored)
+        self.assertEqual(os.path.dirname(restored), live.data_dir())
+        self.assertRegex(os.path.basename(restored), r"^notes \(\d{4}-\d\d-\d\d \d\d\.\d\d\)\.txt$")
+        self.assertEqual((content(restored), content(target)), ("v1", "v3"))
+        self.assertTrue(os.access(restored, os.W_OK))
+
+    def test_restore_offered_only_inside_snapshots(self):
+        backends = registry.build(config.Config())
+        self.assertIsNone(registry.restorables(backends, [self.path("notes.txt")]))
 
     def test_all_versions_folder(self):
         target = self.path("notes.txt")

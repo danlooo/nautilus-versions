@@ -7,7 +7,7 @@ Status: git, btrfs, zfs, restic and borg (mounted), compare and translations imp
 Right-click a file or folder in Nautilus (43+) and open an earlier version of it from git history, filesystem snapshots or a mounted restic or borg repository, whichever tool made the snapshots, without root.
 
 **Non-goals:**
-- Creating, deleting or rolling back snapshots.
+- Creating, deleting or rolling back snapshots. Restore copies single items back; it never replaces them.
 - Diffing.
 - Reading backup repositories (borg, restic) directly. A repository the user mounted (`restic mount`, `borg mount`) is just folders.
 - Mounting anything.
@@ -19,6 +19,7 @@ Right-click a file or folder in Nautilus (43+) and open an earlier version of it
 
 ```
 Versions  ▸  Compare…
+             Restore…
              All versions…          (only if a group has more than max_menu_items, default 15)
              git commits            (heading, disabled; always shown, also for a single group)
              Today 9:52
@@ -28,6 +29,12 @@ Versions  ▸  Compare…
              20 Jul 2023 14:00
              restic backups
              15 Dec 2026 02:00
+```
+
+Inside a snapshot or backup (a version opened from this menu, or one found by browsing):
+
+```
+Versions  ▸  Restore
 ```
 
 - **Groups:** one per backend, with a heading that names it: "git commits", "btrfs snapshots", "zfs snapshots", "restic backups", "borg backups", in the order of `backends` in the config. Each shows up to `max_menu_items` versions. The Nautilus 4 extension API has no separators, so a group starts with a disabled heading, always, also when only one backend has versions. The Compare window uses the same groups and headings.
@@ -57,6 +64,9 @@ Versions  ▸  Compare…
   - The folder is recreated on each use.
   - Folders older than a day are deleted when the extension loads.
   - `$XDG_RUNTIME_DIR` itself is emptied at logout.
+- **Restore** is always an entry of the Versions submenu, so it reads as restoring a version (the maintainer's decision). Nothing is ever replaced; see Restore below.
+  - **"Restore…"** on a live file or folder opens a window like Compare's, listing the versions under their group headings with one to pick (the newest preselected). Its "Restore" button copies the picked one next to the current one and closes the window. Without the GTK 4 typelib the entry is hidden.
+  - **"Restore"** on items *inside* a snapshot or backup copies them back at once: also several selected items, and items in the "All versions…" folder, whose links are followed. This also brings back deleted files, which have no live item to right-click. There the Versions submenu holds only this entry.
 - **Labels** use the time the snapshot was created, never the folder name. They are shown in local time with the daylight-saving rule of each date, in Nautilus's own date format and language (see Translations), so they match the Modified column. Older dates also show the time, which the Modified column leaves out, because a day can hold several snapshots.
 
 ## Architecture
@@ -138,7 +148,7 @@ Files only (folders have no versions of their own in git). Folders were left out
 3. **Identity:** `("git", blob id)`, so commits that restored earlier content collapse like snapshots do, without reading any file.
 4. **Unchanged working file:** `git ls-files --debug -s -- <path>` gives the staged blob and the size and mtime git recorded. If the staged blob is the newest commit's and size and mtime match the file, the file is unchanged and that content is dropped. Otherwise (edited, staged, merely touched, unknown output) it is kept, which at worst shows one version identical to the current file.
 5. **Cost:** about 5–10 ms for the git calls on a typical repository (measured: 1,400 commits). A lookup stops after 1 s (huge histories, rarely changed files), logged as a warning, and the answer is cached for 30 s, keyed by the index's mtime and the file's size and mtime, so a commit or an edit shows at once.
-6. **Files on demand:** commits are not readable paths. `Version.materialize` runs `git cat-file blob` into `$XDG_RUNTIME_DIR/nautilus-versions/git/<repo>-<hash>/<commit>/<name>` (read-only, mtime = commit time) only when a version is opened, compared or listed in "All versions…".
+6. **Files on demand:** commits are not readable paths. `Version.materialize` runs `git cat-file blob` into `$XDG_RUNTIME_DIR/nautilus-versions/git/<repo>-<hash>/<commit>/<path in the repository>` (read-only, mtime = commit time; the repository's path is written to `<repo>-<hash>/repository`, so Restore knows where the file belongs) only when a version is opened, compared or listed in "All versions…".
 7. **Safety:** right-clicking runs git in a repository the user may have downloaded, and repository config can name commands for git to run.
    - Used: `log --raw`, `ls-files` and `cat-file blob`, with `core.fsmonitor=false`, `log.showSignature=false`, stdin closed, and `GIT_OPTIONAL_LOCKS=0` (git writes nothing to the repository).
    - Not used: `git diff` and `git status`. Comparing the working file runs the repository's clean filter; a test showed `git diff --no-ext-diff --no-textconv` still runs it.
@@ -165,6 +175,26 @@ Steps 1, 3, 4 and 5 are shared with borg in `backends/mounted.py`.
 2. **Archives:** the folders directly in the mount whose name matches the config's `borg_archives` glob (default `*`). One repository can hold archives of several machines; borg records no host in the path, so the user names them, e.g. `laptop-*`. A single-archive mount (`repo::archive`) has another layout and is not supported.
 3. **Time:** the archive folder's mtime, which borg's FUSE code sets to the archive's start time as `int(timestamp * 1e9)`. Floating point can put that a few hundred nanoseconds below the archive's microsecond, so borg rounds to the nearest microsecond (restic truncates, as its times have nanoseconds).
 4. **Probe, cost and time limit:** as for restic. Opening an archive folder makes borg load that archive's item list once.
+
+## Restore
+
+"Versions ▸ Restore…" on a live item and picking a version, or "Versions ▸ Restore" on an item inside a snapshot or backup: the version is copied back next to its original.
+
+- **Name:** the original name if it is free (the original was deleted or renamed), else `notes (2026-12-18 18.00).txt`, the version's modification time as Nautilus shows it, then `… (2).txt`. Double extensions such as `.tar.gz` stay together. Folders get the same suffix: `project (2026-12-18 18.00)/`. A missing original folder is created.
+- **Never replaces:** the copy is written under a hidden temporary name (`.notes.txt.restoring-<pid>-<n>`) and renamed when complete with `renameat2(RENAME_NOREPLACE)`, so neither a half-written copy nor a file that appeared meanwhile is ever visible or overwritten. No merging into an existing folder.
+- **Copy:** `cp -a --reflink=auto` in the background (`Gio.Subprocess`), one per item, so Nautilus stays responsive; instant on btrfs. Times, modes and links are kept, so a restored file matches its version and dedupe treats it as one. git copies, made read-only by us, become writable for the owner.
+- **Afterwards:** the restored items are shown selected (`open_in_new_window` applies). A failure is shown as a desktop notification from Nautilus and leaves nothing behind.
+- **Which originals**, for items inside a snapshot (`original_of(folder)` per backend; "Restore" appears only if every selected item has one, and not for a snapshot's root folder). "Restore…" needs none: the original is the right-clicked item.
+
+| Backend | Snapshot folder → live folder |
+|---|---|
+| btrfs | A read-only subvolume with a `parent_uuid` (writable snapshots, such as `/` after a snapper rollback or Timeshift's, count as live). The original is the subvolume whose uuid is that `parent_uuid`, looked for among mounted btrfs subvolumes (mountinfo), the folders above the snapshot and the folders next to those; cached per `parent_uuid`. One ioctl for folders not in a snapshot. |
+| zfs | `<dataset>/.zfs/snapshot/<name>/x` → `<dataset>/x` (string check, then one `statfs`) |
+| restic | `<mount>/hosts/<this host>/<snapshot>/home/x` → `/home/x`; other hosts' backups are not offered |
+| borg | `<mount>/<archive>/home/x` → `/home/x`, for archives matching `borg_archives` |
+| git | `<runtime>/git/<repo>-<hash>/<commit>/x` → `<repository>/x` |
+
+- **Permissions:** without root, a file whose folder the user can't write (e.g. `/etc`) fails with a notification.
 
 ## Translations
 
@@ -195,7 +225,9 @@ Menu texts and labels follow the user's locale. Everything lives in this repo; t
 | Time from the filesystem, not folder names | Works whichever tool made the snapshot. Avoids ambiguous local-time names such as btrbk's `long` format during DST changes. |
 | Verify btrfs snapshots by `parent_uuid` | Generic layouts can be guessed safely, and foreign subvolumes are never shown. |
 | Dedupe by size and mtime | No file content is read, so the menu stays fast. Edge case: content changed with the mtime restored to its old value counts as identical. |
-| Flat menu, no per-version actions | Keeps the menu fast and simple. Actions such as restore belong to the snapshot window instead (see below). |
+| Flat menu, no per-version actions | Keeps the menu fast and simple. Actions such as restore belong to the snapshot window instead. |
+| Restore in both places, always under Versions | "Restore…" next to "Compare…" restores without leaving the folder. "Restore" inside a snapshot follows browsing (open a version, look at it, restore it), is the only way to bring back a deleted file, and works for several items, as in kio-snapshot. Under "Versions" in both places, so it is clear that a version is restored (the maintainer's decision). |
+| Restore copies next to the original, never replaces | Restoring can't lose data, and the user compares or merges the two. Replacing (and merging folders) is the risky part and needs confirmation dialogs. Nautilus's own copy (`FileOperations2.CopyURIs`, with progress and undo) was considered: its D-Bus call returns before the copy is done, so the result can't be selected afterwards, and it can't copy under another name. |
 | Actions first, no separator line | At the bottom, "All versions…" and "Compare…" would read like more versions of the last group. Nautilus draws its grey section lines only for its own entries: the extension API has no separator or section (a `Nautilus.MenuItem` has only name, label, tip, icon, sensitive, priority and menu, and Nautilus turns extension items into a flat menu). A disabled item drawn with box-drawing characters was tried and dropped (a full row high, not like Nautilus's lines). With the actions on top, the first group's heading separates them from the versions. |
 | Groups with disabled headings, not one merged list | git commits, snapshots and backups answer different questions (what was committed, what was on disk, what was backed up). The API has no separators or sections; disabled items are the only way to label parts of a submenu. The heading is shown also for a single group (the maintainer's decision): the user always sees where the versions come from, e.g. git commits rather than snapshots, at the cost of one line. |
 | Headings name the backend ("btrfs snapshots", "restic backups"), not a category ("Snapshots", "Backups") | The user sees exactly where a version comes from, which matters when the same file is in several sources, and when choosing which source to trust or restore from. One group per backend also keeps the code simple: a backend declares its `title`, and no category mapping is needed. btrfs and zfs never apply to the same file, so nothing is split that belonged together. |
@@ -217,7 +249,7 @@ Right-clicking a file inside snapshot `X` lists the same file in the other snaps
 - **Missing original:** this works even if the original subvolume is not mounted or no longer exists, because only the snapshots' `parent_uuid` is compared.
 - **No "Current version" entry:** the menu lists only the other snapshots, not the live original. Decided to keep the menu limited to earlier versions.
 - **Dedupe:** against the right-clicked file, as usual.
-- **Reuse:** finding the original subvolume (an ancestor whose uuid equals `X.parent_uuid`) is the helper the planned Restore action also needs.
+- **Reuse:** `BtrfsBackend.original_of` (Restore) already finds the original subvolume and checks the read-only flag.
 - **zfs** can do the same later: inside `.zfs/snapshot/<name>` the dataset name contains `@`, and the siblings are the other folders in `.zfs/snapshot/`.
 
 ## Extension points
@@ -225,7 +257,6 @@ Right-clicking a file inside snapshot `X` lists the same file in the other snaps
 | Feature | Where it goes |
 |---|---|
 | sftp | A backend whose `probe` accepts `sftp://` targets and whose `versions` return `sftp://` URIs found over ssh. `Target` would need a URI variant, because it is path-only today. |
-| Restore | A "Restore…" menu entry on files inside a snapshot, copying the file next to the original, as in kio-snapshot and snapshot-explorer. Needs a "which original belongs to this snapshot path" helper per backend. |
 
 ## Testing
 

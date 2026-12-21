@@ -63,3 +63,27 @@ msgstr "仍要比較"
 #. Compare window: a version could not be written out for comparing
 msgid "Could not read the selected version."
 msgstr "無法讀取所選版本。"
+
+#. Context menu on a file or folder inside a snapshot or backup: copy it back
+msgid "Restore"
+msgstr "還原"
+
+#. Tooltip of Restore: the copy goes next to the original, or takes its name if it was deleted
+msgid "Copy back to where it came from, without replacing anything"
+msgstr "複製回原位置，不取代任何內容"
+
+#. Notification when Restore failed; keep {name} as is
+msgid "Could not restore {name}"
+msgstr "無法還原 {name}"
+
+#. Versions menu: opens a window to pick a version to copy back
+msgid "Restore…"
+msgstr "還原…"
+
+#. Restore window: title
+msgid "Restore Version"
+msgstr "還原版本"
+
+#. Restore window: explanation above the list of versions
+msgid "Pick the version to copy back. It is placed next to the current one, which stays as it is."
+msgstr "選擇要複製回來的版本。它會放在目前版本旁邊，目前版本保持不變。"

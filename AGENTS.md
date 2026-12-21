@@ -32,13 +32,14 @@ NAUTILUS_VERSIONS_DEBUG=1 nautilus   # log every lookup with its duration
 | `nautilus_versions_lib/registry.py` | `FACTORIES`; `lookup_groups()` = versions of every backend whose `probe` succeeds, one menu group per backend, deduped per group |
 | `nautilus_versions_lib/i18n.py`, `labels.py`, `po/` | Our translations (`.po` read at runtime), Nautilus's date patterns, label formatting |
 | `nautilus_versions_lib/menu.py`, `actions.py` | Nautilus menu items; click actions through `org.freedesktop.FileManager1`, launching tools |
-| `nautilus_versions_lib/compare.py`, `picker.py` | Diff tools and the compare window's rows (no `gi`); the GTK 4 compare window |
+| `nautilus_versions_lib/restore.py` | Restore: naming, `cp -a` to a temporary name, rename without replacing (no `gi`); `actions.restore` runs it in the background |
+| `nautilus_versions_lib/compare.py`, `picker.py` | Diff tools and the rows of the Compare and Restore windows (no `gi`); the GTK 4 windows |
 | `nautilus_versions_lib/backends/` | `git.py`, `btrfs.py`, `zfs.py`, `restic.py`, `borg.py` (a `restic mount` / `borg mount`, sharing `mounted.py`); `snapshot_dirs.py` (shared folder-snapshot helpers); `fs.py` (statfs, mountinfo) |
 | `tests/` | `unittest` modules; `registry` and `model` are covered through the backend tests; `menu.py` is covered by `test_loader.py`; `test_picker.py` needs a display and skips in CI |
 
 ## Rules
 
-- **No `gi` outside `menu.py`, `actions.py`, `picker.py` and the loader.** `actions.py` imports `gi` inside its functions only. GTK widgets live only in `picker.py`, and the loader hides "Compare…" if it can't be imported. Everything else must import and test without `gi`.
+- **No `gi` outside `menu.py`, `actions.py`, `picker.py` and the loader.** `actions.py` imports `gi` inside its functions only. GTK widgets live only in `picker.py`, and the loader hides "Compare…" and "Restore…" if it can't be imported. Everything else must import and test without `gi`.
 - **Right-clicks must stay fast.** Nautilus calls the provider synchronously, also when windows open.
   - `probe()` is one cheap syscall.
   - Scans go through `cache.TTLCache`.
@@ -46,7 +47,7 @@ NAUTILUS_VERSIONS_DEBUG=1 nautilus   # log every lookup with its duration
   - A subprocess is allowed only if it is cached and has a timeout (see `zfs.creation_times`).
   - Check timings with `NAUTILUS_VERSIONS_DEBUG=1`. A warm lookup takes well under 1 ms on btrfs.
 - **The provider never breaks the menu.** The loader catches every exception and returns `[]`. Keep it that way.
-- **No root.** Use only unprivileged syscalls such as `BTRFS_IOC_GET_SUBVOL_INFO`, `statfs` and `/proc/self/mountinfo`, or read-only commands. Don't rely on `zfs list`: it needs root on Ubuntu (`/dev/zfs` is root-only), so it is only a fallback. Never write to snapshots or to the user's files.
+- **No root.** Use only unprivileged syscalls such as `BTRFS_IOC_GET_SUBVOL_INFO`, `statfs` and `/proc/self/mountinfo`, or read-only commands. Don't rely on `zfs list`: it needs root on Ubuntu (`/dev/zfs` is root-only), so it is only a fallback. Never write to snapshots or change the user's files: Restore only adds new ones (`restore.py`), never replacing anything.
 - **Calls to Nautilus's own D-Bus service must be asynchronous.** A synchronous call from inside Nautilus blocks until it times out.
 - **Times:**
   - Backends return timezone-aware `datetime`s (UTC is fine).
@@ -66,6 +67,7 @@ NAUTILUS_VERSIONS_DEBUG=1 nautilus   # log every lookup with its duration
 1. Add `backends/<name>.py` with a class that has `name`, `title` (its menu heading, naming the backend, e.g. "btrfs snapshots"; not translated), `probe(target) -> bool` and `versions(target) -> list[Version]`.
    - If its snapshots are folders, reuse `snapshot_dirs.Snapshot`, `directory_of` and `versions_in`.
    - If its versions are not readable paths, set `Version.materialize`.
+   - For Restore, add `original_of(folder) -> str | None`: the live folder a folder inside one of its snapshots was taken of. It runs on every right-click, so keep it as cheap as `probe`.
 2. Register it in `registry.FACTORIES`. Add it to `config.DEFAULT_BACKENDS` only if it is safe and cheap on every machine.
 3. Take filesystem access as constructor parameters, as `BtrfsBackend(info=, stat=)` and `ZfsBackend(fs_type=, find_mount=, creation_times=)` do.
 4. Test it on a real temporary folder tree with those parameters faked; see `tests/test_btrfs.py`, `tests/test_zfs.py`, `tests/test_restic.py`, `tests/test_borg.py` (sharing `tests/mounted_cases.py`) and `tests/test_git.py`.

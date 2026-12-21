@@ -12,18 +12,32 @@ from .i18n import _
 from .labels import DateFormats, format_label
 from .model import Target
 from .registry import Group
+from .restore import Restorable
 
 PREFIX = "NautilusVersions::"
 
 
-def _item(name: str, label: str, sensitive: bool = True) -> Nautilus.MenuItem:
-    return Nautilus.MenuItem(name=PREFIX + name, label=label, sensitive=sensitive)
+def _item(name: str, label: str, sensitive: bool = True, tip: str = "") -> Nautilus.MenuItem:
+    return Nautilus.MenuItem(name=PREFIX + name, label=label, sensitive=sensitive, tip=tip)
 
 
 def unavailable() -> Nautilus.MenuItem:
     """Shown instead of the submenu when several files are selected, or when
     there is no earlier version that differs from the current one."""
     return _item("Unavailable", _("Versions: not available"), sensitive=False)
+
+
+def restore(items: list[Restorable], new_window: bool = True) -> Nautilus.MenuItem:
+    """"Versions ▸ Restore" for files and folders inside a snapshot or backup: copies them back.
+
+    Under "Versions", like "Restore…" for live files, so it reads as restoring a version."""
+    top = _item("Versions", _("Versions"))
+    submenu = Nautilus.Menu()
+    top.set_submenu(submenu)
+    item = _item("Restore", _("Restore"), tip=_("Copy back to where it came from, without replacing anything"))
+    item.connect("activate", lambda _item: actions.restore(items, new_window))
+    submenu.append_item(item)
+    return top
 
 
 def build(
@@ -33,6 +47,7 @@ def build(
     formats: DateFormats = DateFormats(),
     now: Optional[datetime] = None,
     on_compare: Optional[Callable[[], None]] = None,
+    on_restore: Optional[Callable[[], None]] = None,
     new_window: bool = True,
     open_with: str = "nautilus",
 ) -> Nautilus.MenuItem:
@@ -53,6 +68,11 @@ def build(
     if on_compare is not None:
         item = _item("Compare", _("Compare…"))
         item.connect("activate", lambda _item: on_compare())
+        submenu.append_item(item)
+
+    if on_restore is not None:
+        item = _item("RestoreVersion", _("Restore…"))
+        item.connect("activate", lambda _item: on_restore())
         submenu.append_item(item)
 
     if any(len(group.versions) > max_items for group in groups):

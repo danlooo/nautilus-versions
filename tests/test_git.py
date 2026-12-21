@@ -149,6 +149,25 @@ class GitBackendTest(unittest.TestCase):
         self.assertTrue(path.startswith(self.files) and path.endswith("/notes.txt"))
         self.assertEqual(oldest.materialize(), path)  # written once
 
+    def test_same_name_in_two_folders_written_apart(self):
+        self.commit(T1, **{"a/README": "a\n", "b/README": "b\n"})
+        self.commit(T2, **{"a/README": "a2\n", "b/README": "b2\n"})
+        [a] = registry.lookup([self.backend], Target.from_path(os.path.join(self.repo, "a/README")))
+        [b] = registry.lookup([self.backend], Target.from_path(os.path.join(self.repo, "b/README")))
+        self.assertNotEqual(a.materialize(), b.materialize())
+        with open(b.materialize()) as f:
+            self.assertEqual(f.read(), "b\n")
+
+    def test_restore_finds_the_repository(self):
+        self.commit(T1, **{"sub/notes.txt": "v1\n"})
+        self.commit(T2, **{"sub/notes.txt": "v2\n"})
+        [version] = registry.lookup([self.backend], Target.from_path(os.path.join(self.repo, "sub/notes.txt")))
+        path = version.materialize()
+        [found] = registry.restorables([self.backend], [path], runtime_root=self.files)
+        self.assertEqual((found.original, found.make_writable), (os.path.join(self.repo, "sub/notes.txt"), True))
+        self.assertIsNone(self.backend.original_of(self.repo))
+        self.assertIsNone(self.backend.original_of(os.path.join(self.files, "git")))
+
     def test_untracked_file_folder_and_outside(self):
         self.history()
         untracked = Target.from_path(self.write("new.txt", "new\n"))

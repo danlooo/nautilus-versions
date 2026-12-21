@@ -63,3 +63,27 @@ msgstr "それでも比較"
 #. Compare window: a version could not be written out for comparing
 msgid "Could not read the selected version."
 msgstr "選択したバージョンを読み込めませんでした。"
+
+#. Context menu on a file or folder inside a snapshot or backup: copy it back
+msgid "Restore"
+msgstr "復元"
+
+#. Tooltip of Restore: the copy goes next to the original, or takes its name if it was deleted
+msgid "Copy back to where it came from, without replacing anything"
+msgstr "何も置き換えずに元の場所へコピーします"
+
+#. Notification when Restore failed; keep {name} as is
+msgid "Could not restore {name}"
+msgstr "{name} を復元できませんでした"
+
+#. Versions menu: opens a window to pick a version to copy back
+msgid "Restore…"
+msgstr "復元…"
+
+#. Restore window: title
+msgid "Restore Version"
+msgstr "バージョンを復元"
+
+#. Restore window: explanation above the list of versions
+msgid "Pick the version to copy back. It is placed next to the current one, which stays as it is."
+msgstr "コピーして戻すバージョンを選んでください。現在のものの隣に置かれ、現在のものはそのまま残ります。"

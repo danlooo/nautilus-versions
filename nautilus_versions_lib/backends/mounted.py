@@ -17,7 +17,7 @@ import os
 import stat
 import time
 from datetime import datetime, timedelta, timezone
-from typing import Callable
+from typing import Callable, Optional
 
 from .. import log
 from ..cache import TTLCache
@@ -130,3 +130,16 @@ class MountedBackups:
         for snapshots in self._relevant(target):
             result += versions_in(snapshots, relative, self.name, deadline=deadline, clock=self._clock)
         return result
+
+    def original_of(self, directory: str) -> Optional[str]:
+        """The live folder that ``directory``, inside one of the snapshot folders, was backed up from.
+
+        Backups hold the full original path, so ``<snapshot>/home/me`` is ``/home/me``."""
+        for mountpoint in self.mounts():
+            folder = self.snapshot_folder(mountpoint)
+            if not _inside(directory, folder) or directory.rstrip("/") == folder.rstrip("/"):
+                continue
+            name, _, rest = os.path.relpath(directory, folder).partition("/")
+            if self.wanted(name):
+                return "/" + rest
+        return None

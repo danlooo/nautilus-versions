@@ -126,9 +126,13 @@ def find_repository(folder: str, exists: Callable[[str], bool] = os.path.lexists
     return None
 
 
+ORIGIN_FILE = "repository"  # in each repository's folder of written versions: the repository's path
+
+
 class GitBackend:
     name = "git"
     title = "git commits"  # menu heading, never translated
+    read_only_copies = True  # its versions are copies we made read-only: a restored copy may be written
 
     def __init__(
         self,
@@ -210,21 +214,47 @@ class GitBackend:
             materialize=lambda: self._materialize(top, commit, path),
         )
 
-    def _file_path(self, top: str, relative: str, commit: Commit) -> str:
+    def _files(self) -> str:
+        """Where versions are written: ``<runtime dir>/git``."""
         if self._files_root is None:
             from ..actions import runtime_root  # no gi at import
 
-            root = runtime_root()
-        else:
-            root = self._files_root
+            return os.path.join(runtime_root(), "git")
+        return os.path.join(self._files_root, "git")
+
+    def _repo_folder(self, top: str) -> str:
         repo = hashlib.sha1(top.encode()).hexdigest()[:8]
-        return os.path.join(root, "git", f"{os.path.basename(top)}-{repo}", commit.sha[:12], os.path.basename(relative))
+        return os.path.join(self._files(), f"{os.path.basename(top)}-{repo}")
+
+    def _file_path(self, top: str, relative: str, commit: Commit) -> str:
+        """``<repo folder>/<commit>/<path in the repository>``: the path tells restore where the file belongs."""
+        return os.path.join(self._repo_folder(top), commit.sha[:12], relative)
+
+    def original_of(self, directory: str) -> Optional[str]:
+        """The repository folder that ``directory``, among the written versions, belongs to."""
+        files = self._files()
+        if not directory.startswith(files.rstrip("/") + "/"):
+            return None
+        repo, _, rest = os.path.relpath(directory, files).partition("/")
+        commit, _, relative = rest.partition("/")
+        if not commit:
+            return None
+        try:
+            with open(os.path.join(files, repo, ORIGIN_FILE), encoding="utf-8") as f:
+                top = f.read().strip()
+        except OSError:
+            return None
+        return os.path.join(top, relative) if relative else top
 
     def _materialize(self, top: str, commit: Commit, path: str) -> str:
         """Write the file as of ``commit`` (read-only, with the commit time as mtime)."""
         if os.path.exists(path):
             return path
         os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+        origin = os.path.join(self._repo_folder(top), ORIGIN_FILE)
+        if not os.path.exists(origin):
+            with open(origin, "w", encoding="utf-8") as f:
+                f.write(top + "\n")
         partial = f"{path}.{os.getpid()}.partial"
         try:
             with open(partial, "wb") as out:

@@ -1,8 +1,11 @@
-"""The "Compare…" window: pick two of the current file and its versions.
+"""The "Compare…" and "Restore…" windows: pick versions of a file or folder.
+
+Compare: two of the current file and its versions, opened in a diff tool.
+Without a diff tool the window opens anyway and says what to install.
+Restore: one version, copied back next to the current one.
 
 Runs inside the Nautilus process, which already uses GTK 4. Importing this
-module fails without the GTK 4 typelib; the loader then hides "Compare…".
-Without a diff tool the window opens anyway and says what to install.
+module fails without the GTK 4 typelib; the loader then hides both entries.
 """
 
 from __future__ import annotations
@@ -18,23 +21,18 @@ from gi.repository import GLib, Gtk, Pango  # noqa: E402
 from . import actions, log  # noqa: E402
 from .compare import Choice, DiffTool, largest_file, missing_message, ordered  # noqa: E402
 from .i18n import _  # noqa: E402
+from .restore import Restorable  # noqa: E402
 
 
-class ComparePicker(Gtk.Window):
-    def __init__(
-        self,
-        target_path: str,
-        choices: list[Choice],
-        tool: Optional[DiffTool],
-        folders: bool = False,
-        warn_bytes: int = 0,
-    ):
-        super().__init__(title=_("Compare Versions"), default_width=380, default_height=440)
-        self.tool = tool
+class _Picker(Gtk.Window):
+    """A window listing versions under their group headings, with one button.
+
+    ``radio``: exactly one row can be picked (Restore); else any (Compare)."""
+
+    def __init__(self, title: str, target_path: str, intro: str, choices: list[Choice], button: str, radio: bool):
+        super().__init__(title=title, default_width=380, default_height=440)
         self.choices = choices
         self.checks: list[Gtk.CheckButton] = []
-        self.warn_bytes = warn_bytes
-        self.confirmed = False  # the user saw the size warning for this selection
 
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12,
                       margin_top=18, margin_bottom=18, margin_start=18, margin_end=18)
@@ -45,7 +43,7 @@ class ComparePicker(Gtk.Window):
         name.set_ellipsize(Pango.EllipsizeMode.END)
         name.set_tooltip_text(target_path)
         box.append(name)
-        box.append(Gtk.Label(label=_("Pick two versions to compare."), xalign=0, wrap=True))
+        box.append(Gtk.Label(label=intro, xalign=0, wrap=True))
 
         rows = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
         rows.add_css_class("boxed-list")
@@ -60,6 +58,8 @@ class ComparePicker(Gtk.Window):
                 row.set_activatable(False)
                 row.set_selectable(False)
             check = Gtk.CheckButton(label=choice.label)
+            if radio and self.checks:
+                check.set_group(self.checks[0])
             if choice.path:
                 check.set_tooltip_text(choice.path)
             check.connect("toggled", self._update)
@@ -76,19 +76,10 @@ class ComparePicker(Gtk.Window):
         self.warning.add_css_class("warning")
         box.append(self.warning)
 
-        self.button = Gtk.Button(label=_("Compare"), halign=Gtk.Align.END)
+        self.button = Gtk.Button(label=button, halign=Gtk.Align.END)
         self.button.add_css_class("suggested-action")
-        self.button.connect("clicked", self._compare)
+        self.button.connect("clicked", self._clicked)
         box.append(self.button)
-        if tool is None:
-            self._show_error(missing_message(folders))
-        else:
-            self.button.set_tooltip_text(tool.title)
-
-        # Current file and newest version, the most common comparison.
-        for check in self.checks[:2]:
-            check.set_active(True)
-        self._update()
 
         close = Gtk.ShortcutController()
         close.add_shortcut(Gtk.Shortcut.new(
@@ -103,6 +94,37 @@ class ComparePicker(Gtk.Window):
     def _show_error(self, message: str) -> None:
         self.error.set_label(message)
         self.error.set_visible(True)
+
+    def _update(self, *_args) -> None:
+        raise NotImplementedError
+
+    def _clicked(self, _button) -> None:
+        raise NotImplementedError
+
+
+class ComparePicker(_Picker):
+    def __init__(
+        self,
+        target_path: str,
+        choices: list[Choice],
+        tool: Optional[DiffTool],
+        folders: bool = False,
+        warn_bytes: int = 0,
+    ):
+        self.tool = tool
+        self.warn_bytes = warn_bytes
+        self.confirmed = False  # the user saw the size warning for this selection
+        super().__init__(_("Compare Versions"), target_path, _("Pick two versions to compare."),
+                         choices, _("Compare"), radio=False)
+        if tool is None:
+            self._show_error(missing_message(folders))
+        else:
+            self.button.set_tooltip_text(tool.title)
+
+        # Current file and newest version, the most common comparison.
+        for check in self.checks[:2]:
+            check.set_active(True)
+        self._update()
 
     def _update(self, *_args) -> None:
         # A new selection needs its own confirmation.
@@ -127,7 +149,7 @@ class ComparePicker(Gtk.Window):
         self.confirmed = True
         return True
 
-    def _compare(self, _button) -> None:
+    def _clicked(self, _button) -> None:
         selected = self._selected()
         if self.tool is None or len(selected) != 2:
             return
@@ -144,6 +166,45 @@ class ComparePicker(Gtk.Window):
             self.close()  # done; the diff tool takes over
         else:  # stay open to show why
             self._show_error(_("Could not start {tool}.").format(tool=self.tool.title))
+
+
+class RestorePicker(_Picker):
+    """Pick one version; it is copied back next to the current one."""
+
+    def __init__(self, target_path: str, choices: list[Choice], new_window: bool = True):
+        self.target_path = target_path
+        self.new_window = new_window
+        super().__init__(
+            _("Restore Version"), target_path,
+            _("Pick the version to copy back. It is placed next to the current one, which stays as it is."),
+            choices, _("Restore"), radio=True,
+        )
+        if self.checks:
+            self.checks[0].set_active(True)  # the newest
+        self._update()
+
+    def _update(self, *_args) -> None:
+        self.button.set_sensitive(len(self._selected()) == 1)
+
+    def _clicked(self, _button) -> None:
+        selected = self._selected()
+        if len(selected) != 1:
+            return
+        choice = selected[0]
+        try:
+            source = choice.local_path()
+        except Exception as e:  # e.g. git failed to write the file
+            log.warning("cannot read a version to restore: %s", e)
+            self._show_error(_("Could not read the selected version."))
+            return
+        # A version written out on demand (git) is read-only only because we made it so.
+        item = Restorable(source, self.target_path, make_writable=choice.materialize is not None)
+        actions.restore([item], self.new_window)  # in the background; failures are notified
+        self.close()
+
+
+def open_restore(target_path: str, choices: list[Choice], new_window: bool = True) -> None:
+    RestorePicker(target_path, choices, new_window).present()
 
 
 def open_picker(

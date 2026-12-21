@@ -20,10 +20,14 @@ def t(hour):
 
 
 class FakeBtrfs:
-    """Subvolumes by path: path -> (dev, uuid, parent_uuid, otime)."""
+    """Subvolumes by path: path -> (dev, uuid, parent_uuid, otime).
 
-    def __init__(self, subvolumes):
+    Snapshots (with a parent_uuid) are read-only, as btrbk and snapper make
+    them, unless listed in ``writable``."""
+
+    def __init__(self, subvolumes, writable=()):
         self.subvolumes = subvolumes
+        self.writable = set(writable)
 
     def _owner(self, path):
         path = os.path.abspath(path)
@@ -48,7 +52,8 @@ class FakeBtrfs:
         if owner is None:
             raise OSError(25, "Inappropriate ioctl for device")
         dev, uuid, parent, otime = self.subvolumes[owner]
-        return SubvolInfo(treeid=dev, uuid=uuid, parent_uuid=parent, otime=otime)
+        read_only = parent is not None and owner not in self.writable
+        return SubvolInfo(treeid=dev, uuid=uuid, parent_uuid=parent, otime=otime, flags=1 if read_only else 0)
 
 
 class BtrfsTest(unittest.TestCase):
@@ -89,6 +94,7 @@ class BtrfsTest(unittest.TestCase):
             locations=[Location(os.path.join(r, "elsewhere"), "snap*")],
             info=self.fake.info,
             stat=self.fake.stat,
+            mountpoints=lambda: [],
         )
 
     def tearDown(self):
@@ -163,3 +169,48 @@ class SubvolInfoTest(unittest.TestCase):
 
     def test_unpack_nil_parent(self):
         self.assertIsNone(SubvolInfo.unpack(bytearray(504)).parent_uuid)
+
+
+class OriginalTest(BtrfsTest):
+    """Restore: from a folder inside a snapshot back to the live subvolume."""
+
+    def test_folder_in_snapshot(self):
+        snap = os.path.join(self.vol, ".snapshots/s1")
+        self.assertEqual(self.backend.original_of(os.path.join(snap, "dir")), os.path.join(self.vol, "dir"))
+        self.assertEqual(self.backend.original_of(snap), self.vol)
+
+    def test_live_folder_has_none(self):
+        self.assertIsNone(self.backend.original_of(os.path.join(self.vol, "dir")))
+
+    def test_original_next_to_an_ancestor(self):
+        # elsewhere/snapA is a snapshot of vol, which is not above it but next to elsewhere/
+        snap = os.path.join(self.root, "elsewhere/snapA/dir")
+        self.assertEqual(self.backend.original_of(snap), os.path.join(self.vol, "dir"))
+
+    def test_original_from_mountinfo(self):
+        mounted = tempfile.TemporaryDirectory()
+        self.addCleanup(mounted.cleanup)
+        self.fake.subvolumes[mounted.name] = (9, UUID_B, None, t(0))
+        self.backend._mountpoints = lambda: [mounted.name]
+        other = os.path.join(self.vol, ".snapshots/other/dir")
+        self.assertEqual(self.backend.original_of(other), os.path.join(mounted.name, "dir"))
+
+    def test_unknown_original(self):
+        self.assertIsNone(self.backend.original_of(os.path.join(self.vol, ".snapshots/other/dir")))
+
+    def test_writable_snapshot_is_live(self):
+        # e.g. / after a snapper rollback, or Timeshift: not offered for restore
+        snap = os.path.join(self.vol, ".snapshots/s1")
+        self.fake.writable.add(snap)
+        self.assertIsNone(self.backend.original_of(os.path.join(snap, "dir")))
+
+    def test_not_btrfs(self):
+        with self.assertRaises(OSError):
+            self.backend.original_of(tempfile.gettempdir() + "/../")
+
+    def test_read_only_flag_is_bit_0(self):
+        buf = bytearray(504)
+        buf[288] = 1
+        self.assertTrue(SubvolInfo.unpack(buf).read_only)
+        buf[288] = 2  # BTRFS_SUBVOL_RDONLY of other ioctls: not this one
+        self.assertFalse(SubvolInfo.unpack(buf).read_only)

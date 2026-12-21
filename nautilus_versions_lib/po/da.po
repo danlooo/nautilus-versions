@@ -63,3 +63,27 @@ msgstr "Sammenlign alligevel"
 #. Compare window: a version could not be written out for comparing
 msgid "Could not read the selected version."
 msgstr "Den valgte version kunne ikke læses."
+
+#. Context menu on a file or folder inside a snapshot or backup: copy it back
+msgid "Restore"
+msgstr "Gendan"
+
+#. Tooltip of Restore: the copy goes next to the original, or takes its name if it was deleted
+msgid "Copy back to where it came from, without replacing anything"
+msgstr "Kopiér tilbage til det oprindelige sted uden at erstatte noget"
+
+#. Notification when Restore failed; keep {name} as is
+msgid "Could not restore {name}"
+msgstr "Kunne ikke gendanne {name}"
+
+#. Versions menu: opens a window to pick a version to copy back
+msgid "Restore…"
+msgstr "Gendan…"
+
+#. Restore window: title
+msgid "Restore Version"
+msgstr "Gendan version"
+
+#. Restore window: explanation above the list of versions
+msgid "Pick the version to copy back. It is placed next to the current one, which stays as it is."
+msgstr "Vælg den version, der skal kopieres tilbage. Den placeres ved siden af den nuværende, som forbliver uændret."

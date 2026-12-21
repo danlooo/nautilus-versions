@@ -33,6 +33,10 @@ class ResticTest(MountedCases, unittest.TestCase):
         os.symlink("s2", os.path.join(self.snapshot_parent(), "latest"))
         put(os.path.join(self.mount, "hosts", "desktop", "s9", self.relative), "other machine")
 
+    def test_other_hosts_are_not_restored_here(self):
+        other = os.path.join(self.mount, "hosts", "desktop", "s9", os.path.dirname(self.relative))
+        self.assertIsNone(self.backend().original_of(other))
+
     def test_other_host_only(self):
         backend = ResticBackend(host="desktop", mounts=lambda: [self.mount])
         self.assertEqual(len(backend.versions(Target.from_path(self.file))), 1)

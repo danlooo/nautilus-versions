@@ -98,6 +98,15 @@ class MountedCases:
             versions = backend.versions(Target.from_path(self.file))
         self.assertEqual([v.time for v in versions], [t(10)])
 
+    def test_original_of(self):
+        backend = self.backend()
+        snap = os.path.join(self.snapshot_parent(), "s1")
+        folder = os.path.dirname(self.relative)
+        self.assertEqual(backend.original_of(os.path.join(snap, folder)), "/" + folder)
+        self.assertEqual(backend.original_of(snap), "/")
+        self.assertIsNone(backend.original_of(self.snapshot_parent()))  # the list of snapshots
+        self.assertIsNone(backend.original_of(os.path.dirname(self.file)))  # live
+
     def test_registered_by_default(self):
         self.assertIn(self.backend().name, config.DEFAULT_BACKENDS)
         backends = registry.build(config.Config())

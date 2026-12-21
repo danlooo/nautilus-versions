@@ -1,5 +1,6 @@
 """borg backend against a real folder tree that stands in for `borg mount`."""
 
+import os
 import unittest
 from datetime import datetime, timezone
 
@@ -27,6 +28,11 @@ class BorgTest(MountedCases, unittest.TestCase):
         backend = BorgBackend(archives="s1", mounts=lambda: [self.mount])
         # s1 is the newest archive shown; its folder also gives the backed-up top folders
         self.assertEqual([v.time for v in backend.versions(Target.from_path(self.file))], [t(9)])
+
+    def test_archives_outside_the_glob_are_not_restored(self):
+        backend = BorgBackend(archives="s2", mounts=lambda: [self.mount])
+        self.assertIsNone(backend.original_of(os.path.join(self.mount, "s1", "tmp")))
+        self.assertEqual(backend.original_of(os.path.join(self.mount, "s2", "tmp")), "/tmp")
 
     def test_time_rounded_to_microseconds(self):
         archive = datetime(2026, 12, 21, 7, 0, 0, 2, tzinfo=timezone.utc)
