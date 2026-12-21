@@ -52,16 +52,20 @@ python3 -c 'import os, sys
 for p in sys.argv[1:]:
     print(p, "mtime_ns=%d" % os.lstat(p).st_mtime_ns)' "$MNT"/*
 
-# Archive times in microseconds since the epoch, by name, from borg itself.
-# borg 1.x writes them in local time without an offset: astimezone() adds it.
-TIMES=$(borg list --json | python3 -c 'import json, sys
+# Archive times in microseconds since the epoch, by name, as the repository
+# stores them (UTC, with microseconds). Not from `borg list`: borg 1.2 converts
+# times to local time with time.localtime(), dropping the microseconds, also
+# with --json. The mount uses the stored times.
+borg debug dump-manifest "$BORG_REPO" "$BASE/manifest.json"
+TIMES=$(python3 -c 'import json, sys
 from datetime import datetime, timezone
 epoch = datetime(1970, 1, 1, tzinfo=timezone.utc)
 times = {}
-for a in json.load(sys.stdin)["archives"]:
-    when = datetime.fromisoformat(a.get("start") or a["time"]).astimezone()
-    times[a["name"]] = (when - epoch) // datetime.resolution
-print(",".join(f"{name}={us}" for name, us in sorted(times.items())))')
+for name, archive in json.load(open(sys.argv[1]))["archives"].items():
+    when = datetime.fromisoformat(archive["time"]).replace(tzinfo=timezone.utc)
+    times[name] = (when - epoch) // datetime.resolution
+print(",".join(f"{name}={us}" for name, us in sorted(times.items())))' "$BASE/manifest.json")
+echo "archive times (µs): $TIMES"
 
 echo "NV_LIVE_FS=borg" >&3
 echo "NV_LIVE_ROOT=$DATA" >&3

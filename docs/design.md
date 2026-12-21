@@ -246,7 +246,7 @@ Right-clicking a file inside snapshot `X` lists the same file in the other snaps
      - btrfs: an unrelated subvolume's snapshot in the same folder, and a snapper layout.
      - zfs: snapshot names that sort differently from their creation order.
      - restic: times compared with `restic snapshots --json`; the mount found through mountinfo.
-     - borg: times compared with `borg list --json`, which confirms the folder mtime; the mount found through mountinfo.
+     - borg: times compared with the stored archive times from `borg debug dump-manifest` (borg 1.2's `borg list`, even with `--json`, drops the microseconds); the mount found through mountinfo.
      - git (`setup-git.sh`, as the runner user): commits instead of snapshots, one commit that doesn't touch the file, an untracked file, no folder versions; plus a 10,000-commit history built with `git fast-import`, for the commit cap (a file changed in every commit gives 99 versions) and the time limit (a file changed only in the first commit makes git walk the whole history: 42 ms locally).
 
   Then all tests run as the normal `runner` user. `tests/test_live_fs.py` and the live part of `tests/test_loader.py` check:

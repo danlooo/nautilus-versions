@@ -25,7 +25,7 @@ RESTIC_TIMES = dict(
 )
 
 BORG_MOUNT = os.environ.get("NV_BORG_MOUNT", "")
-# "a1=<microseconds since the epoch>,...": archive times by name, from borg list --json
+# "a1=<microseconds since the epoch>,...": archive times by name, from borg debug dump-manifest
 BORG_TIMES = dict(
     (name, datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(microseconds=int(us)))
     for name, _, us in (item.partition("=") for item in os.environ.get("NV_BORG_TIMES", "").split(",") if item)
