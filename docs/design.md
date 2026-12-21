@@ -70,7 +70,20 @@ Only `menu.py`, `actions.py` and the loader use `gi`. Everything else is plain P
 
 **Dedupe:** sort the versions by time. Drop those identical to the current file. Of each run of identical neighbours keep the **oldest**, because its time is closest to when that content was written. No file content is read.
 
-## Backends
+## How snapshots are found
+
+Discovery doesn't depend on which tool made the snapshots: no tool's config is read, and times come from the filesystem, not from folder names. Only where snapshots are stored matters.
+
+| Tool | Found |
+|---|---|
+| btrbk | If snapshots are in `.snapshots/` next to or above the subvolume. Otherwise, e.g. a separately mounted `/mnt/btr_pool/_btrbk_snap`, through a `[[location]]` |
+| snapper | `.snapshots/<n>/snapshot` by default. The user needs read access to `.snapshots`, which is root-only by default: set snapper's `ALLOW_USERS` and `SYNC_ACL`, or use `setfacl` |
+| Timeshift (btrfs) | Only while its top-level volume is mounted (Timeshift mounts it only while running), through `[[location]] pattern = "*/@"` |
+| Own scripts | In `.snapshots/`, elsewhere through `[[location]]` |
+| Any zfs tool (sanoid, zfs-auto-snapshot, zrepl, zsys, manual) | Always, through `.zfs/snapshot` |
+| Backups on other disks, restic, borg | No (non-goal) |
+
+Snapshots must be mounted and readable by the user.
 
 ### btrfs
 
@@ -83,7 +96,7 @@ Only `menu.py`, `actions.py` and the loader use `gi`. Everything else is plain P
 
 1. **Probe:** `statfs` returns the ZFS magic number.
 2. **Dataset:** the mount is looked up in mountinfo by device number. This works because each zfs dataset has its own device. On btrfs it does not, which is why btrfs walks up instead.
-3. **Snapshots:** listed from `<mountpoint>/.zfs/snapshot/*`, which works even when `snapdir=hidden`. They belong to the dataset by construction, so they need no verification.
+3. **Snapshots:** listed from `<mountpoint>/.zfs/snapshot/*`, which works even when `snapdir=hidden`. They belong to the dataset by construction, so they need no verification. Config `[[location]]`s apply to btrfs only.
 4. **Time, without root:** OpenZFS gives each entry in `.zfs/snapshot` the snapshot's creation time as its mtime (`zfsctl_inode_alloc`, checked in 2.2.2).
    - The catch: once a snapshot is mounted, which happens on first access and lasts some minutes, the same path shows the snapshot's root folder instead. That folder has a device number of its own, and its mtime is only the last change of the dataset's root folder.
    - `stat()` (`fstatat`) never mounts. So the backend stats each entry before reading inside it. An entry on the dataset's device gives the exact time, with 1 s resolution.

@@ -30,17 +30,9 @@ nautilus -q
 
 This copies `nautilus_versions.py` and `nautilus_versions_lib/` to `~/.local/share/nautilus-python/extensions/`. `make uninstall` removes them.
 
-## How snapshots are found
+## Supported snapshots
 
-### btrfs
-
-For a file in btrfs subvolume `S`, the extension looks in `.snapshots/*` and `.snapshots/*/snapshot` (snapper) of `S` and of each folder above it, then in the locations from the config file. A folder counts as a snapshot only if btrfs reports that it is a subvolume whose `parent_uuid` is the uuid of `S`. Its creation time is used as the label, so folder names don't matter.
-
-Snapshots must be mounted and readable by you. snapper's `.snapshots` is readable by root only by default. Allow your user with snapper's `ALLOW_USERS` / `SYNC_ACL`, or with `setfacl`.
-
-### zfs
-
-For a file in a zfs dataset, the extension looks in the hidden `.zfs/snapshot/*` folder at the dataset's mount point. This also works when `snapdir=hidden`. The label is the snapshot's creation time, read without root: OpenZFS stamps each entry in `.zfs/snapshot` with it, as long as that snapshot is not mounted. Times are remembered while Nautilus runs. A snapshot that someone else mounted before the extension first saw it is the exception. For it, the extension asks `zfs list`, which on Ubuntu works only as root, and otherwise falls back to an approximate time. Opening a version makes zfs mount that snapshot for a few minutes, so the first right-click on a dataset with many snapshots can take a moment. Config locations apply to btrfs only.
+btrfs and zfs snapshots, whichever tool made them: btrbk, snapper, sanoid, zfs-auto-snapshot, your own scripts. btrfs snapshots are found in `.snapshots/` next to or above the subvolume, or in locations from the config file. zfs snapshots are found in `.zfs/snapshot`. Snapshots must be mounted and readable by you. snapper's are root-only by default: set `ALLOW_USERS` and `SYNC_ACL` in its config. Details are in [docs/design.md](docs/design.md#how-snapshots-are-found).
 
 ## Configuration
 
@@ -48,24 +40,6 @@ Optional: copy [config.example.toml](config.example.toml) to `~/.config/nautilus
 
 The "All versions…" folders live in `$XDG_RUNTIME_DIR/nautilus-versions/`. They contain only symlinks. They are replaced on each use, removed after a day, and gone after logout.
 
-## Development
+## Contributing
 
-See [docs/design.md](docs/design.md) for the design and the reasons behind it.
-
-```
-make test                               # unittest with /usr/bin/python3, no Nautilus needed
-NAUTILUS_VERSIONS_DEBUG=1 nautilus      # log lookups and timings
-```
-
-CI runs the tests on Python 3.11–3.13 and, inside the GitHub runner VM, on real btrfs and zfs filesystems with snapshots taken between file changes. The tests run as a normal user, without root.
-
-Code layout:
-
-- `nautilus_versions.py`: the Nautilus loader.
-- `nautilus_versions_lib/`: everything else.
-  - `backends/`: one module per kind of source (`btrfs.py`, `zfs.py`). `snapshot_dirs.py` is shared by sources whose snapshots are folders, and `fs.py` has filesystem helpers.
-  - `registry.py`: says which backends are used.
-  - `menu.py`: builds the menu.
-  - `actions.py`: what a click does.
-
-A new source (sftp, git, …) is a class with `probe(target)` and `versions(target)` in `backends/`, plus one entry in `registry.FACTORIES`. Sources whose versions are not plain paths can set `Version.materialize` to produce a readable copy on demand.
+See [CONTRIBUTING.md](CONTRIBUTING.md).

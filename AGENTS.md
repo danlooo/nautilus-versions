@@ -2,7 +2,7 @@
 
 Nautilus extension (Python, nautilus-python 4.0, Nautilus 43+) that lists earlier versions of a file from btrfs and zfs snapshots.
 
-- [README.md](README.md) is the user documentation.
+- [README.md](README.md) is the user documentation; [CONTRIBUTING.md](CONTRIBUTING.md) is for contributors.
 - [docs/design.md](docs/design.md) explains the design and the reasons behind it. Read it before changing behaviour.
 
 ## Commands
@@ -66,7 +66,7 @@ NAUTILUS_VERSIONS_DEBUG=1 nautilus   # log every lookup with its duration
 2. Register it in `registry.FACTORIES`. Add it to `config.DEFAULT_BACKENDS` only if it is safe and cheap on every machine.
 3. Take filesystem access as constructor parameters, as `BtrfsBackend(info=, stat=)` and `ZfsBackend(fs_type=, find_mount=, creation_times=)` do.
 4. Test it on a real temporary folder tree with those parameters faked; see `tests/test_btrfs.py` and `tests/test_zfs.py`. Add a live test only if it skips itself when the filesystem is missing.
-5. Update `README.md` ("How snapshots are found"), `docs/design.md` and `config.example.toml` if config changes.
+5. Update `docs/design.md` ("How snapshots are found" and the backend's own section), the "Supported snapshots" paragraph in `README.md`, and `config.example.toml` if config changes.
 
 ## Before finishing a change
 
