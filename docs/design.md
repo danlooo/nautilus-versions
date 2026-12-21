@@ -220,7 +220,7 @@ Menu texts and labels follow the user's locale. Everything lives in this repo; t
   - They are marked with `i18n._()`.
   - Translations are `.po` files in `nautilus_versions_lib/po/`, read at runtime by a small parser in `i18n.py`. So there are no compiled `.mo` files and no `msgfmt` step, and `make install` copies the `.po` files.
   - The language comes from `LANGUAGE`, `LC_ALL`, `LC_MESSAGES` or `LANG`, as in gettext. `de_AT` falls back to `de`, and anything else falls back to English.
-  - 21 languages ship: ar, cs, da, de, es, fi, fr, hu, it, ja, ko, nl, pl, pt, pt_BR, ru, sv, tr, uk, zh_CN and zh_TW. Claude translated them, as each file's header says. Corrections from native speakers come in as normal pull requests.
+  - 25 languages ship: ar, bn, cs, da, de, es, fi, fr, hi, hu, id, it, ja, ko, nl, pl, pt, pt_BR, ru, sv, tr, uk, ur, zh_CN and zh_TW. That includes the world's ten most spoken languages: English (source), Mandarin (zh_CN, zh_TW), Hindi, Spanish, Arabic, French, Bengali, Portuguese, Indonesian and Urdu. Claude translated them, as each file's header says. Corrections from native speakers come in as normal pull requests.
   - `nautilus-versions.pot` is the template for new languages.
   - A test fails if any string marked with `_()` is missing from the template or from any language.
   - The terms "Snapshot", "git commit" and "backup" are never translated (the maintainer's decision): the group headings read "git commits", "btrfs snapshots", "zfs snapshots", "restic backups" and "borg backups" in every language (they are not marked for translation and have no `.po` entries), and a test checks that any translation of a text containing them keeps the English word.

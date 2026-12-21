@@ -1,0 +1,122 @@
+# Hindi translation of nautilus-versions.
+# Machine-translated with Claude; corrections by native speakers are welcome.
+msgid ""
+msgstr ""
+"Project-Id-Version: nautilus-versions\n"
+"Language: hi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. Context menu entry; opens a submenu with earlier versions of the file
+msgid "Versions"
+msgstr "संस्करण"
+
+#. Disabled context menu entry: no earlier versions, or several files selected
+msgid "Versions: not available"
+msgstr "संस्करण: उपलब्ध नहीं"
+
+#. Last submenu entry; opens a folder with links to all versions
+msgid "All versions…"
+msgstr "सभी संस्करण…"
+
+#. Disabled entry after a backend's versions when it has more than are shown;
+#. {count} is the number not shown
+msgid "and {count} more"
+msgstr "और {count} अधिक"
+
+#. Last submenu entry; opens a window to pick two versions to compare
+msgid "Compare…"
+msgstr "तुलना करें…"
+
+#. Title of the compare window
+msgid "Compare Versions"
+msgstr "संस्करणों की तुलना करें"
+
+#. Hint at the top of the compare window
+msgid "Pick two versions to compare."
+msgstr "तुलना के लिए दो संस्करण चुनें।"
+
+#. Compare window: the file as it is now
+msgid "Current version"
+msgstr "वर्तमान संस्करण"
+
+#. Compare window: button that opens the diff tool
+msgid "Compare"
+msgstr "तुलना करें"
+
+#. Compare window: no diff tool installed for files
+msgid "No diff tool found. Install Meld or Visual Studio Code."
+msgstr "कोई डिफ़ टूल नहीं मिला। Meld या Visual Studio Code इंस्टॉल करें।"
+
+#. Compare window: no diff tool installed that compares folders
+msgid "No diff tool for folders found. Install Meld or KDiff3."
+msgstr "फ़ोल्डरों के लिए कोई डिफ़ टूल नहीं मिला। Meld या KDiff3 इंस्टॉल करें।"
+
+#. Compare window: starting the diff tool failed; keep {tool} as is
+msgid "Could not start {tool}."
+msgstr "{tool} शुरू नहीं हो सका।"
+
+#. Compare window: a chosen file is big; keep {size} and {tool} as is
+msgid "A selected version is {size}. Comparing it can make {tool} slow or unresponsive."
+msgstr "चुना गया संस्करण {size} है। इसकी तुलना {tool} को धीमा या अनुत्तरदायी बना सकती है।"
+
+#. Compare window: button after the size warning
+msgid "Compare Anyway"
+msgstr "फिर भी तुलना करें"
+
+#. Compare window: a version could not be written out for comparing
+msgid "Could not read the selected version."
+msgstr "चुना गया संस्करण पढ़ा नहीं जा सका।"
+
+#. Context menu on a file or folder inside a snapshot or backup: copy it back
+msgid "Restore"
+msgstr "बहाल करें"
+
+#. Tooltip of Restore: the copy goes next to the original, or takes its name if it was deleted
+msgid "Copy back to where it came from, without replacing anything"
+msgstr "बिना कुछ बदले इसे उसके मूल स्थान पर वापस कॉपी करें"
+
+#. Notification when Restore failed; keep {name} as is
+msgid "Could not restore {name}"
+msgstr "{name} बहाल नहीं किया जा सका"
+
+#. Versions menu: opens a window to pick a version to copy back
+msgid "Restore…"
+msgstr "बहाल करें…"
+
+#. Restore window: title
+msgid "Restore Version"
+msgstr "संस्करण बहाल करें"
+
+#. Restore window: explanation above the list of versions
+msgid "Pick the version to copy back. It is placed next to the current one, which stays as it is."
+msgstr "वापस कॉपी करने के लिए संस्करण चुनें। इसे वर्तमान संस्करण के पास रखा जाता है, जो जैसा है वैसा ही रहता है।"
+
+#. Compare window: a chosen folder holds many files; keep {count} and {tool} as is
+msgid "A selected version holds many files ({count}). Comparing it can make {tool} slow or unresponsive."
+msgstr "चुने गए संस्करण में बहुत सी फ़ाइलें हैं ({count})। इसकी तुलना {tool} को धीमा या अनुत्तरदायी बना सकती है।"
+
+#. Restore: the chosen versions are big; keep {size} as is
+msgid "The selection is {size}. Copying it back can take a while."
+msgstr "चयन {size} है। इसे वापस कॉपी करने में कुछ समय लग सकता है।"
+
+#. Restore: the chosen versions hold many files; keep {count} as is
+msgid "The selection holds many files ({count}). Copying it back can take a while."
+msgstr "चयन में बहुत सी फ़ाइलें हैं ({count})। इसे वापस कॉपी करने में कुछ समय लग सकता है।"
+
+#. Restore: button after the size warning
+msgid "Restore Anyway"
+msgstr "फिर भी बहाल करें"
+
+#. Restore: button that closes the warning without restoring
+msgid "Cancel"
+msgstr "रद्द करें"
+
+#. Diff tool pane name of the older side (Meld, KDiff3); {version} is e.g. "21 Dec 9:52 (btrfs snapshots)" or "Current version"
+msgid "Older: {version}"
+msgstr "पुराना: {version}"
+
+#. Diff tool pane name of the newer side; keep {version} as is
+msgid "Newer: {version}"
+msgstr "नया: {version}"

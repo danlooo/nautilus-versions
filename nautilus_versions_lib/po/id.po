@@ -1,0 +1,122 @@
+# Indonesian translation of nautilus-versions.
+# Machine-translated with Claude; corrections by native speakers are welcome.
+msgid ""
+msgstr ""
+"Project-Id-Version: nautilus-versions\n"
+"Language: id\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. Context menu entry; opens a submenu with earlier versions of the file
+msgid "Versions"
+msgstr "Versi"
+
+#. Disabled context menu entry: no earlier versions, or several files selected
+msgid "Versions: not available"
+msgstr "Versi: tidak tersedia"
+
+#. Last submenu entry; opens a folder with links to all versions
+msgid "All versions…"
+msgstr "Semua versi…"
+
+#. Disabled entry after a backend's versions when it has more than are shown;
+#. {count} is the number not shown
+msgid "and {count} more"
+msgstr "dan {count} lainnya"
+
+#. Last submenu entry; opens a window to pick two versions to compare
+msgid "Compare…"
+msgstr "Bandingkan…"
+
+#. Title of the compare window
+msgid "Compare Versions"
+msgstr "Bandingkan Versi"
+
+#. Hint at the top of the compare window
+msgid "Pick two versions to compare."
+msgstr "Pilih dua versi untuk dibandingkan."
+
+#. Compare window: the file as it is now
+msgid "Current version"
+msgstr "Versi saat ini"
+
+#. Compare window: button that opens the diff tool
+msgid "Compare"
+msgstr "Bandingkan"
+
+#. Compare window: no diff tool installed for files
+msgid "No diff tool found. Install Meld or Visual Studio Code."
+msgstr "Alat diff tidak ditemukan. Pasang Meld atau Visual Studio Code."
+
+#. Compare window: no diff tool installed that compares folders
+msgid "No diff tool for folders found. Install Meld or KDiff3."
+msgstr "Tidak ada alat diff untuk folder. Pasang Meld atau KDiff3."
+
+#. Compare window: starting the diff tool failed; keep {tool} as is
+msgid "Could not start {tool}."
+msgstr "Tidak dapat memulai {tool}."
+
+#. Compare window: a chosen file is big; keep {size} and {tool} as is
+msgid "A selected version is {size}. Comparing it can make {tool} slow or unresponsive."
+msgstr "Versi yang dipilih berukuran {size}. Membandingkannya dapat membuat {tool} lambat atau tidak responsif."
+
+#. Compare window: button after the size warning
+msgid "Compare Anyway"
+msgstr "Tetap Bandingkan"
+
+#. Compare window: a version could not be written out for comparing
+msgid "Could not read the selected version."
+msgstr "Tidak dapat membaca versi yang dipilih."
+
+#. Context menu on a file or folder inside a snapshot or backup: copy it back
+msgid "Restore"
+msgstr "Pulihkan"
+
+#. Tooltip of Restore: the copy goes next to the original, or takes its name if it was deleted
+msgid "Copy back to where it came from, without replacing anything"
+msgstr "Salin kembali ke tempat asalnya, tanpa mengganti apa pun"
+
+#. Notification when Restore failed; keep {name} as is
+msgid "Could not restore {name}"
+msgstr "Tidak dapat memulihkan {name}"
+
+#. Versions menu: opens a window to pick a version to copy back
+msgid "Restore…"
+msgstr "Pulihkan…"
+
+#. Restore window: title
+msgid "Restore Version"
+msgstr "Pulihkan Versi"
+
+#. Restore window: explanation above the list of versions
+msgid "Pick the version to copy back. It is placed next to the current one, which stays as it is."
+msgstr "Pilih versi untuk disalin kembali. Versi itu ditempatkan di samping versi saat ini, yang tidak berubah."
+
+#. Compare window: a chosen folder holds many files; keep {count} and {tool} as is
+msgid "A selected version holds many files ({count}). Comparing it can make {tool} slow or unresponsive."
+msgstr "Versi yang dipilih berisi banyak file ({count}). Membandingkannya dapat membuat {tool} lambat atau tidak responsif."
+
+#. Restore: the chosen versions are big; keep {size} as is
+msgid "The selection is {size}. Copying it back can take a while."
+msgstr "Pilihan berukuran {size}. Menyalinnya kembali dapat memakan waktu."
+
+#. Restore: the chosen versions hold many files; keep {count} as is
+msgid "The selection holds many files ({count}). Copying it back can take a while."
+msgstr "Pilihan berisi banyak file ({count}). Menyalinnya kembali dapat memakan waktu."
+
+#. Restore: button after the size warning
+msgid "Restore Anyway"
+msgstr "Tetap Pulihkan"
+
+#. Restore: button that closes the warning without restoring
+msgid "Cancel"
+msgstr "Batal"
+
+#. Diff tool pane name of the older side (Meld, KDiff3); {version} is e.g. "21 Dec 9:52 (btrfs snapshots)" or "Current version"
+msgid "Older: {version}"
+msgstr "Lebih lama: {version}"
+
+#. Diff tool pane name of the newer side; keep {version} as is
+msgid "Newer: {version}"
+msgstr "Lebih baru: {version}"
