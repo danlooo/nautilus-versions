@@ -77,9 +77,19 @@ class LoaderTest(unittest.TestCase):
         return show(self.ext.get_file_items([FileInfo(p) for p in paths]))
 
     def test_hidden_for_other_schemes_and_filesystems(self):
-        self.assertEqual(self.items("sftp://example.org/file"), [])
+        self.assertEqual(self.items("trash:///file"), [])
         self.assertEqual(self.items("/proc/self/status"), [])
         self.assertEqual(self.items("/proc/self/status", "/proc/self/stat"), [])
+
+    def test_not_available_on_network_and_cloud_storage(self):
+        expected = [("Versions: not available", False, None)]
+        # gvfs locations, e.g. Nextcloud through GNOME Online Accounts
+        self.assertEqual(self.items("davs://cloud.example.org/remote.php/dav/files/me/notes.txt"), expected)
+        self.assertEqual(self.items("sftp://example.org/file", "sftp://example.org/other"), expected)
+        # a local path on an rclone, sshfs, NFS, SMB, ... mount
+        with mock.patch("nautilus_versions_lib.backends.fs.is_remote", return_value=True):
+            self.assertEqual(self.items("/proc/self/status"), expected)
+            self.assertEqual(self.items("/proc/self/status", "/proc/self/stat"), expected)
         self.assertEqual(self.ext.get_file_items([]), [])
 
     def test_translated_menu_text(self):

@@ -40,3 +40,22 @@ class FsTypeTest(unittest.TestCase):
         if magic is None:
             self.skipTest(f"/ is {root.fstype}")
         self.assertEqual(fs.fs_type("/"), magic)
+
+
+class IsRemoteTest(unittest.TestCase):
+    def mountinfo(self, fstype, source="remote"):
+        dev = os.stat("/").st_dev
+        return f"30 1 {os.major(dev)}:{os.minor(dev)} / / rw - {fstype} {source} rw\n"
+
+    def test_network_and_cloud_mounts(self):
+        for fstype in ("fuse.rclone", "fuse.sshfs", "nfs4", "cifs", "davfs"):
+            with self.subTest(fstype):
+                self.assertTrue(fs.is_remote("/", lambda: self.mountinfo(fstype)))
+
+    def test_local_and_other_fuse_mounts(self):
+        for fstype in ("ext4", "btrfs", "fuseblk", "fuse.restic", "fuse"):
+            with self.subTest(fstype):
+                self.assertFalse(fs.is_remote("/", lambda: self.mountinfo(fstype)))
+
+    def test_missing_path(self):
+        self.assertFalse(fs.is_remote("/nonexistent/path", lambda: ""))

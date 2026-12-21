@@ -38,7 +38,8 @@ Versions  ▸  git commits            (heading, disabled; only with two or more 
 | One file, no version differs from the current one | `Versions: not available` (disabled) |
 | Several files selected | `Versions: not available` (disabled) |
 | Right-click on empty space in a folder | Versions of that folder |
-| Filesystem without a supported backend, or a non-`file://` URI | Nothing |
+| Network or cloud storage: an rclone, sshfs, NFS, SMB or davfs mount (`fs.REMOTE_FSTYPES`), or a remote gvfs location such as `davs://` (Nextcloud through GNOME Online Accounts), `sftp://`, `smb://` (`fs.REMOTE_URI_SCHEMES`) | `Versions: not available` (disabled) |
+| Other filesystems without a supported backend (ext4, `/proc`, …), other URIs (`trash://`, `recent://`, …) | Nothing |
 
 - **Clicking a version** opens it in a new Nautilus window. A folder version opens the folder itself. A file version opens its parent folder with the file selected.
 - **"Compare…"** opens a small window listing "Current version" and every version, each with a checkbox. The current version and the newest version start ticked, and "Compare" works once exactly two are ticked. It opens them in a diff tool, older on the left.
@@ -183,6 +184,7 @@ Menu texts and labels follow the user's locale. Everything lives in this repo; t
 | Groups with disabled headings, not one merged list | git commits, snapshots and backups answer different questions (what was committed, what was on disk, what was backed up). The API has no separators or sections; disabled items are the only way to label parts of a submenu. Without headings when there is only one group, so the common case looks as before. |
 | Headings name the backend ("btrfs snapshots", "restic backups"), not a category ("Snapshots", "Backups") | The user sees exactly where a version comes from, which matters when the same file is in several sources, and when choosing which source to trust or restore from. One group per backend also keeps the code simple: a backend declares its `title`, and no category mapping is needed. btrfs and zfs never apply to the same file, so nothing is split that belonged together. |
 | git in the menu, not in a separate "Git history…" window | Nautilus builds the submenu at right-click and offers no "submenu opened" hook, so it can't be filled lazily. Measured git cost (5–10 ms) is small enough to pay on right-click, with a 1 s limit and a cache. |
+| "Not available" on network and cloud storage, nothing on other unsupported places | Remote storage is where users most expect versions (Nextcloud and the like keep their own), so a missing entry looks like a bug. Elsewhere, e.g. `/proc` or the trash, an entry would be noise. Detected by mountinfo type (the mount found by device number, about 0.2 ms) or by URI scheme, only when no backend applies; no network access. |
 | Menu entry stays visible but disabled | The user learns that the feature exists here but has nothing to show, rather than wondering why the entry disappeared. |
 | Compare through a small window inside Nautilus, handing off to an installed diff tool | Picking two versions needs a list, and the context menu can't hold checkboxes. Nautilus already runs GTK 4, so the window needs no extra process or interpreter. No diff is implemented here (a non-goal). Meld comes first because it also compares folders. |
 | Translations live in the repo, machine-translated, no translation service | Three short strings don't justify a service. Dates come translated from Nautilus anyway. |

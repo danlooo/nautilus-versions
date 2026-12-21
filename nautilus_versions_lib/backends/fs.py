@@ -69,6 +69,31 @@ def _read_mountinfo() -> str:
         return f.read()
 
 
+# Network and cloud storage. No backend reads versions there (the server may
+# keep its own), but the menu says "Versions: not available" rather than
+# vanishing, so the feature is not mistaken for broken. mountinfo types:
+REMOTE_FSTYPES = frozenset({
+    "nfs", "nfs4", "cifs", "smb3", "smbfs", "ceph", "glusterfs", "davfs", "afpfs",
+    "fuse.rclone", "fuse.sshfs", "fuse.davfs2", "fuse.s3fs", "fuse.gcsfuse", "fuse.goofys",
+    "fuse.google-drive-ocamlfuse", "fuse.onedriver", "fuse.gvfsd-fuse", "fuse.glusterfs",
+})
+# URI schemes of remote locations Nautilus opens through gvfs (e.g. Nextcloud
+# via GNOME Online Accounts is davs://). Not trash://, recent:// and the like.
+REMOTE_URI_SCHEMES = frozenset({
+    "sftp", "ssh", "smb", "dav", "davs", "ftp", "ftps", "nfs", "afp", "webdav", "webdavs",
+    "google-drive", "onedrive",
+})
+
+
+def is_remote(path: str, read: Callable[[], str] = _read_mountinfo) -> bool:
+    """Whether ``path`` is on a network or cloud mount (see REMOTE_FSTYPES)."""
+    try:
+        mount = find_mount(path, read)
+    except OSError:
+        return False
+    return mount is not None and mount.fstype in REMOTE_FSTYPES
+
+
 def find_mount(path: str, read: Callable[[], str] = _read_mountinfo) -> Optional[Mount]:
     """The mount that ``path`` (a real path) is on, or None.
 

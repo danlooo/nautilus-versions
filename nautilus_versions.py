@@ -12,6 +12,7 @@ gi.require_version("Nautilus", "4.0")
 from gi.repository import Gio, GLib, GObject, Nautilus  # noqa: E402
 
 from nautilus_versions_lib import actions, compare, config, i18n, log, menu, registry  # noqa: E402
+from nautilus_versions_lib.backends import fs  # noqa: E402
 from nautilus_versions_lib.model import Target  # noqa: E402
 
 try:  # the compare window needs the GTK 4 typelib (gir1.2-gtk-4.0)
@@ -86,13 +87,20 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
         except OSError:  # vanished or unreadable
             return None
 
+    @staticmethod
+    def _remote(file_info, target):
+        """A network or cloud location: no versions, but say so instead of hiding."""
+        if file_info.get_uri_scheme() in fs.REMOTE_URI_SCHEMES:
+            return True
+        return target is not None and fs.is_remote(target.path)
+
     def _unavailable(self, file_info):
         """Several files selected: a disabled entry where versions could exist."""
         try:
             target = self._target(file_info)
-            if target is None or not registry.applies(self.backends, target):
-                return []
-            return [menu.unavailable()]
+            if target is not None and registry.applies(self.backends, target) or self._remote(file_info, target):
+                return [menu.unavailable()]
+            return []
         except Exception:  # never break Nautilus's context menu
             log.exception("failed to probe %s", file_info.get_uri())
             return []
@@ -102,7 +110,7 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
             start = time.perf_counter()
             target = self._target(file_info)
             if target is None:
-                return []
+                return [menu.unavailable()] if self._remote(file_info, None) else []
             groups = registry.lookup_groups(self.backends, target)
             log.debug(
                 "%s: %s in %.1f ms",
@@ -112,7 +120,7 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
                 (time.perf_counter() - start) * 1e3,
             )
             if groups is None:
-                return []
+                return [menu.unavailable()] if self._remote(file_info, target) else []
             formats = self._date_formats()
             return [menu.build(
                 target, groups, self.config.max_menu_items, formats,
