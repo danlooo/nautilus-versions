@@ -17,8 +17,8 @@ jobs:
       matrix:
         python: ["3.11", "3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
       # No gi here: the Nautilus loader tests skip; everything else must pass.
@@ -39,7 +39,7 @@ jobs:
       matrix:
         fs: [btrfs, zfs, restic, borg, git]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Nautilus Python and GTK 4 bindings
         run: |
           sudo apt-get update -qq
