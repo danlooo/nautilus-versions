@@ -45,6 +45,7 @@ NAUTILUS_VERSIONS_DEBUG=1 nautilus   # log every lookup with its duration
   - Backends return timezone-aware `datetime`s (UTC is fine).
   - Take times from the filesystem, not from snapshot folder names.
   - Convert to local time only in `labels.py`, with `astimezone()` per value so each date gets its own daylight-saving offset.
+- **User-visible text:** translation is planned (see the design doc's Planned section). Keep menu texts and label patterns in `menu.py` and `labels.py`, as whole format strings with named fields (`"Today {time}"`), not concatenated pieces, so they can be wrapped for gettext later.
 - **Scope** (see the non-goals in the design doc):
   - No adapters for individual snapshot tools (no parsing of btrbk or snapper configs).
   - No snapshot management, no mounting, no reading backup repositories directly.
