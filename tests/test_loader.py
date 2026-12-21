@@ -305,7 +305,8 @@ class LiveLoaderTest(LoaderTest):
         [entry] = [i for i in item.props.menu.get_items() if i.props.label == "Restore…"]
         with mock.patch("nautilus_versions.picker.open_restore") as open_restore:
             entry.activate()
-        [(path, choices, _new_window)] = [c.args for c in open_restore.call_args_list]
+        [args] = [c.args for c in open_restore.call_args_list]
+        path, choices = args[:2]
         self.assertEqual((path, [c.group for c in choices]), (target, [self.heading()] * 2))  # no "Current version"
         oldest = choices[-1]
         found = restore.Restorable(oldest.local_path(), target, make_writable=oldest.materialize is not None)
