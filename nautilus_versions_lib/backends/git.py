@@ -128,7 +128,7 @@ def find_repository(folder: str, exists: Callable[[str], bool] = os.path.lexists
 
 class GitBackend:
     name = "git"
-    group = "git"
+    title = "git commits"  # menu heading, never translated
 
     def __init__(
         self,

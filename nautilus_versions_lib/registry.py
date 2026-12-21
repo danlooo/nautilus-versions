@@ -40,46 +40,31 @@ def applies(backends: list[Backend], target: Target) -> bool:
     return any(backend.probe(target) for backend in backends)
 
 
-def group_title(group: str) -> str:
-    """Heading of a menu group, shown when versions come from several groups.
-
-    Deliberately not translated: "Git commits", "Snapshots" and "Backups" read
-    the same in every language (see i18n.UNTRANSLATED_TERMS)."""
-    if group == "git":
-        return "Git commits"
-    if group == "snapshots":
-        return "Snapshots"
-    return "Backups"
-
-
 @dataclass(frozen=True)
 class Group:
+    """The versions one backend found."""
+
     name: str
-    """A backend's ``group``: "git", "snapshots" or "backups"."""
+    """The backend's name, e.g. "btrfs"."""
+    title: str
+    """The backend's heading, e.g. "btrfs snapshots"; shown with several groups."""
     versions: list[Version]
     """Distinct, newest first, never empty."""
 
-    @property
-    def title(self) -> str:
-        return group_title(self.name)
-
 
 def lookup_groups(backends: list[Backend], target: Target) -> Optional[list[Group]]:
-    """Distinct versions per group, groups in the order of the backends.
+    """Distinct versions per backend, in the order of the backends.
 
     None if no backend applies (hide the menu); [] if some apply but found
     nothing ("Versions: not available"). Every backend that applies answers;
-    duplicates are dropped within a group, not across groups, so a backup
-    identical to a snapshot still shows under "Backups"."""
-    found: Optional[dict[str, list[Version]]] = None
+    duplicates are dropped within a group, not across groups, so a restic
+    backup identical to a btrfs snapshot still shows under "restic backups"."""
+    groups: Optional[list[Group]] = None
     for backend in backends:
         if backend.probe(target):
-            found = {} if found is None else found
-            found.setdefault(backend.group, []).extend(backend.versions(target))
-    if found is None:
-        return None
-    groups = [Group(name, distinct(versions, target.identity)) for name, versions in found.items()]
-    return [g for g in groups if g.versions]
+            groups = [] if groups is None else groups
+            groups.append(Group(backend.name, backend.title, distinct(backend.versions(target), target.identity)))
+    return None if groups is None else [g for g in groups if g.versions]
 
 
 def lookup(backends: list[Backend], target: Target) -> Optional[list[Version]]:

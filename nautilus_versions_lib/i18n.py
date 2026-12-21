@@ -20,7 +20,7 @@ ENV_VARS = ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG")
 
 
 # Kept in English in every language, also inside translated sentences.
-UNTRANSLATED_TERMS = ("Snapshot", "Git commit", "Backup")
+UNTRANSLATED_TERMS = ("Snapshot", "git commit", "Backup")
 
 
 def parse_po(text: str) -> dict[str, str]:

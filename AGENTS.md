@@ -28,7 +28,7 @@ NAUTILUS_VERSIONS_DEBUG=1 nautilus   # log every lookup with its duration
 |---|---|
 | `nautilus_versions.py` | Loader. A thin `MenuProvider` that never raises |
 | `nautilus_versions_lib/model.py` | `Target`, `Version` |
-| `nautilus_versions_lib/registry.py` | `FACTORIES`; `lookup_groups()` = versions of every backend whose `probe` succeeds, per menu group (git, snapshots, backups), deduped per group |
+| `nautilus_versions_lib/registry.py` | `FACTORIES`; `lookup_groups()` = versions of every backend whose `probe` succeeds, one menu group per backend, deduped per group |
 | `nautilus_versions_lib/i18n.py`, `labels.py`, `po/` | Our translations (`.po` read at runtime), Nautilus's date patterns, label formatting |
 | `nautilus_versions_lib/menu.py`, `actions.py` | Nautilus menu items; click actions through `org.freedesktop.FileManager1`, launching tools |
 | `nautilus_versions_lib/compare.py`, `picker.py` | Diff tools and the compare window's rows (no `gi`); the GTK 4 compare window |
@@ -53,7 +53,7 @@ NAUTILUS_VERSIONS_DEBUG=1 nautilus   # log every lookup with its duration
   - Convert to local time only in `labels.py`, with `astimezone()` per value so each date gets its own daylight-saving offset.
 - **User-visible text:** wrap every user-visible string in `i18n._("…")` as a whole phrase, not as pieces glued together.
   - Add each new string to `nautilus_versions_lib/po/nautilus-versions.pot` and translate it in every `nautilus_versions_lib/po/*.po`. `tests/test_i18n.py` fails otherwise.
-  - Never translate the terms "Snapshot", "Git commit" and "backup" (`i18n.UNTRANSLATED_TERMS`): keep the English word, also inside a translated sentence. `tests/test_i18n.py` checks it. Texts that consist only of these terms, such as the group headings, are not wrapped in `_()` and have no entry in the `.po` files.
+  - Never translate the terms "Snapshot", "git commit" and "backup" (`i18n.UNTRANSLATED_TERMS`): keep the English word, also inside a translated sentence. `tests/test_i18n.py` checks it. Texts that consist only of these terms, such as the group headings, are not wrapped in `_()` and have no entry in the `.po` files.
   - Date labels come from Nautilus's catalog (`i18n.nautilus_date_formats`). Don't add date wording of our own.
   - The test scans for `_("...")` with a plain string literal; keep it that way.
 - **Scope** (see the non-goals in the design doc):
@@ -62,7 +62,7 @@ NAUTILUS_VERSIONS_DEBUG=1 nautilus   # log every lookup with its duration
 
 ## Adding a backend
 
-1. Add `backends/<name>.py` with a class that has `name`, `group` (menu group: "git", "snapshots" or "backups", or a new one with a heading in `registry.group_title`), `probe(target) -> bool` and `versions(target) -> list[Version]`.
+1. Add `backends/<name>.py` with a class that has `name`, `title` (its menu heading, naming the backend, e.g. "btrfs snapshots"; not translated), `probe(target) -> bool` and `versions(target) -> list[Version]`.
    - If its snapshots are folders, reuse `snapshot_dirs.Snapshot`, `directory_of` and `versions_in`.
    - If its versions are not readable paths, set `Version.materialize`.
 2. Register it in `registry.FACTORIES`. Add it to `config.DEFAULT_BACKENDS` only if it is safe and cheap on every machine.

@@ -69,7 +69,7 @@ def subvol_info(directory: str) -> SubvolInfo:
 
 class BtrfsBackend:
     name = "btrfs"
-    group = "snapshots"
+    title = "btrfs snapshots"  # menu heading, never translated
 
     def __init__(
         self,

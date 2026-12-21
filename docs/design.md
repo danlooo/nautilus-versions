@@ -18,19 +18,19 @@ Right-click a file or folder in Nautilus (43+) and open an earlier version of it
 ## User experience
 
 ```
-Versions  ▸  Git commits            (heading, disabled; only with two or more groups)
+Versions  ▸  git commits            (heading, disabled; only with two or more groups)
              Today 9:52
              18 Dec 2026 11:00
-             Snapshots
+             btrfs snapshots
              Yesterday 18:00
              20 Jul 2023 14:00
-             Backups
+             restic backups
              15 Dec 2026 02:00
              All versions…          (only if a group has more than max_menu_items, default 15)
              Compare…
 ```
 
-- **Groups:** "Git commits" (git), "Snapshots" (btrfs, zfs), "Backups" (restic), in the order of `backends` in the config. Each shows up to `max_menu_items` versions. The Nautilus 4 extension API has no separators, so a group starts with a disabled heading, and only when more than one group has versions: with one group the menu is a plain list. The Compare window uses the same groups and headings.
+- **Groups:** one per backend, with a heading that names it: "git commits", "btrfs snapshots", "zfs snapshots", "restic backups", in the order of `backends` in the config. Each shows up to `max_menu_items` versions. The Nautilus 4 extension API has no separators, so a group starts with a disabled heading, and only when more than one group has versions: with one group the menu is a plain list. The Compare window uses the same groups and headings.
 
 | Situation | Menu |
 |---|---|
@@ -81,11 +81,11 @@ Only `menu.py`, `actions.py`, `picker.py` (GTK 4) and the loader use `gi`. Every
 - `identity` is the dedupe key: `(size, mtime_ns)` for files, `None` for folders, which never collapse.
 
 **Lookup:**
-1. `registry.lookup_groups` asks the backends in config order. Every one whose `probe()` succeeds answers. Versions are collected per backend `group` ("git", "snapshots", "backups"), groups in order of first appearance. btrfs and zfs exclude each other (a file is on one filesystem), but git history and a restic backup can cover the same file as either.
+1. `registry.lookup_groups` asks the backends in config order. Every one whose `probe()` succeeds answers. Each backend's versions form one group, headed by the backend's `title`. btrfs and zfs exclude each other (a file is on one filesystem), but git history and a restic backup can cover the same file as either.
 2. `probe()` must be cheap: one syscall, or a cached answer.
 3. `None` means no backend applies, so the menu is hidden. `[]` (every group empty, empty groups are left out) means a backend applies but found no other version, so the menu says "not available".
 
-**Dedupe**, within each group: sort the versions by time. Drop those identical to the current file. Of each run of identical neighbours keep the **oldest**, because its time is closest to when that content was written. No file content is read. Not across groups: a backup identical to a snapshot still shows under "Backups", where the user looks for it. git versions use the blob id as identity.
+**Dedupe**, within each group: sort the versions by time. Drop those identical to the current file. Of each run of identical neighbours keep the **oldest**, because its time is closest to when that content was written. No file content is read. Not across groups: a backup identical to a snapshot still shows under "restic backups", where the user looks for it. git versions use the blob id as identity.
 
 ## How snapshots are found
 
@@ -168,7 +168,7 @@ Menu texts and labels follow the user's locale. Everything lives in this repo; t
   - 21 languages ship: ar, cs, da, de, es, fi, fr, hu, it, ja, ko, nl, pl, pt, pt_BR, ru, sv, tr, uk, zh_CN and zh_TW. Claude translated them, as each file's header says. Corrections from native speakers come in as normal pull requests.
   - `nautilus-versions.pot` is the template for new languages.
   - A test fails if any string marked with `_()` is missing from the template or from any language.
-  - The terms "Snapshot", "Git commit" and "backup" are never translated (the maintainer's decision): the group headings read "Git commits", "Snapshots" and "Backups" in every language (they are not marked for translation and have no `.po` entries), and a test checks that any translation of a text containing them keeps the English word.
+  - The terms "Snapshot", "git commit" and "backup" are never translated (the maintainer's decision): the group headings read "git commits", "btrfs snapshots", "zfs snapshots" and "restic backups" in every language (they are not marked for translation and have no `.po` entries), and a test checks that any translation of a text containing them keeps the English word.
 - **Not translated:** symlink names in the "All versions…" folder stay ISO-like (`YYYY-MM-DD HH.MM`), so they sort by time in any language. Log messages stay in English.
 
 ## Decisions
@@ -180,7 +180,8 @@ Menu texts and labels follow the user's locale. Everything lives in this repo; t
 | Verify btrfs snapshots by `parent_uuid` | Generic layouts can be guessed safely, and foreign subvolumes are never shown. |
 | Dedupe by size and mtime | No file content is read, so the menu stays fast. Edge case: content changed with the mtime restored to its old value counts as identical. |
 | Flat menu, no per-version actions | Keeps the menu fast and simple. Actions such as restore belong to the snapshot window instead (see below). |
-| Groups with disabled headings, not one merged list | Git commits, snapshots and backups answer different questions (what was committed, what was on disk, what was backed up). The API has no separators or sections; disabled items are the only way to label parts of a submenu. Without headings when there is only one group, so the common case looks as before. |
+| Groups with disabled headings, not one merged list | git commits, snapshots and backups answer different questions (what was committed, what was on disk, what was backed up). The API has no separators or sections; disabled items are the only way to label parts of a submenu. Without headings when there is only one group, so the common case looks as before. |
+| Headings name the backend ("btrfs snapshots", "restic backups"), not a category ("Snapshots", "Backups") | The user sees exactly where a version comes from, which matters when the same file is in several sources, and when choosing which source to trust or restore from. One group per backend also keeps the code simple: a backend declares its `title`, and no category mapping is needed. btrfs and zfs never apply to the same file, so nothing is split that belonged together. |
 | git in the menu, not in a separate "Git history…" window | Nautilus builds the submenu at right-click and offers no "submenu opened" hook, so it can't be filled lazily. Measured git cost (5–10 ms) is small enough to pay on right-click, with a 1 s limit and a cache. |
 | Menu entry stays visible but disabled | The user learns that the feature exists here but has nothing to show, rather than wondering why the entry disappeared. |
 | Compare through a small window inside Nautilus, handing off to an installed diff tool | Picking two versions needs a list, and the context menu can't hold checkboxes. Nautilus already runs GTK 4, so the window needs no extra process or interpreter. No diff is implemented here (a non-goal). Meld comes first because it also compares folders. |

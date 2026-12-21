@@ -120,9 +120,9 @@ class PickerTest(unittest.TestCase):
         written = []
         choices = [
             Choice("Current version", "/home/f", NOW),
-            Choice("Today 10:00", "", NOW - timedelta(hours=2), "Git commits",
+            Choice("Today 10:00", "", NOW - timedelta(hours=2), "git commits",
                    lambda: written.append(1) or "/run/git/f"),
-            Choice("Yesterday 9:00", "/snap/1/f", NOW - timedelta(days=1), "Snapshots"),
+            Choice("Yesterday 9:00", "/snap/1/f", NOW - timedelta(days=1), "btrfs snapshots"),
         ]
         window = self.picker.ComparePicker("/home/f", choices, self.tool)
         try:
@@ -132,8 +132,8 @@ class PickerTest(unittest.TestCase):
             while child is not None:
                 rows.append(type(child.get_child()).__name__ + ":" + (child.get_child().get_label() or ""))
                 child = child.get_next_sibling()
-            self.assertEqual(rows, ["CheckButton:Current version", "Label:Git commits", "CheckButton:Today 10:00",
-                                    "Label:Snapshots", "CheckButton:Yesterday 9:00"])
+            self.assertEqual(rows, ["CheckButton:Current version", "Label:git commits", "CheckButton:Today 10:00",
+                                    "Label:btrfs snapshots", "CheckButton:Yesterday 9:00"])
             self.assertEqual(written, [])  # nothing written when the window opens
             with mock.patch.object(self.picker.actions, "launch", return_value=True) as launch:
                 window.button.emit("clicked")
@@ -149,7 +149,7 @@ class PickerTest(unittest.TestCase):
             raise OSError("git cat-file failed")
 
         choices = [Choice("Current version", "/home/f", NOW),
-                   Choice("Today 10:00", "", NOW - timedelta(hours=2), "Git commits", fails)]
+                   Choice("Today 10:00", "", NOW - timedelta(hours=2), "git commits", fails)]
         window = self.picker.ComparePicker("/home/f", choices, self.tool)
         try:
             with mock.patch.object(self.picker.actions, "launch") as launch, \

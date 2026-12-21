@@ -101,7 +101,8 @@ class LoaderTest(unittest.TestCase):
             return Version(datetime(2026, 12, day, 10, tzinfo=timezone.utc), f"file:///{source}/{day}", source, (day,))
 
         target = Target.from_path(__file__)
-        groups = [Group("git", [v(20, "git"), v(19, "git")]), Group("snapshots", [v(18, "btrfs")])]
+        groups = [Group("git", "git commits", [v(20, "git"), v(19, "git")]),
+                  Group("btrfs", "btrfs snapshots", [v(18, "btrfs")])]
         now = datetime(2026, 12, 21, 12, tzinfo=timezone.utc)
         submenu = menu.build(target, groups, max_items=1, now=now).props.menu
         from nautilus_versions_lib.labels import format_label
@@ -111,7 +112,7 @@ class LoaderTest(unittest.TestCase):
 
         self.assertEqual(
             [(i.props.label, i.props.sensitive) for i in submenu.get_items()],
-            [("Git commits", False), (label(0, 0), True), ("Snapshots", False),
+            [("git commits", False), (label(0, 0), True), ("btrfs snapshots", False),
              (label(1, 0), True), ("All versions…", True)],
         )
         # one group: no heading, as before

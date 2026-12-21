@@ -64,7 +64,7 @@ _CREATION: CreationCache = {}
 
 class ZfsBackend:
     name = "zfs"
-    group = "snapshots"
+    title = "zfs snapshots"  # menu heading, never translated
 
     def __init__(
         self,

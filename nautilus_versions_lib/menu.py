@@ -37,7 +37,8 @@ def build(
     """"Versions ▸" with the newest ``max_items`` versions of each group.
 
     The Nautilus 4 extension API has no separators: with more than one group,
-    each starts with a disabled heading ("Git commits", "Snapshots", "Backups")."""
+    each starts with a disabled heading naming the backend ("git commits",
+    "btrfs snapshots", "zfs snapshots", "restic backups")."""
     if not groups:
         return unavailable()
 

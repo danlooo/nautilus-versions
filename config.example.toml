@@ -17,8 +17,9 @@ cache_seconds = 30
 compare_warn_mb = 10
 
 # Sources to ask. Every one that applies to a file answers. The menu shows
-# them in groups, in this order: "Git commits" (git), "Snapshots" (btrfs, zfs),
-# "Backups" (restic). Headings appear only when more than one group has versions.
+# one group per source, in this order, headed "git commits", "btrfs snapshots",
+# "zfs snapshots", "restic backups". Headings appear only when more than one
+# source has versions.
 backends = ["git", "btrfs", "zfs", "restic"]
 
 # git only: the newest commits of a file to list. git never runs code from the

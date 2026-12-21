@@ -97,7 +97,7 @@ class CompletenessTest(unittest.TestCase):
                 self.assertIn(f'"Language: {lang}\\n"', text)
 
     def test_terms_stay_english(self):
-        """"Snapshot", "Git commit" and "backup" are never translated."""
+        """"Snapshot", "git commit" and "backup" are never translated."""
         for path in PO_FILES:
             with open(path, encoding="utf-8") as f:
                 catalog = i18n.parse_po(f.read())

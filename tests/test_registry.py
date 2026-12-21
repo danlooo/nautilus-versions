@@ -10,8 +10,8 @@ T1, T2, T3, T4 = (datetime(2026, 12, d, 10, tzinfo=timezone.utc) for d in (17, 1
 
 
 class Fake:
-    def __init__(self, name, group, applies, versions):
-        self.name, self.group, self.applies, self.found = name, group, applies, versions
+    def __init__(self, name, title, applies, versions):
+        self.name, self.title, self.applies, self.found = name, title, applies, versions
 
     def probe(self, target):
         return self.applies
@@ -34,37 +34,38 @@ class LookupGroupsTest(unittest.TestCase):
         snap_same = version(T2, "btrfs", (1, 1))  # same content: collapses into snap
         backup = version(T3, "restic", (1, 1))  # same content as snap, other group: stays
         backends = [
-            Fake("git", "git", True, [commit]),
-            Fake("btrfs", "snapshots", True, [snap_same, snap]),
-            Fake("zfs", "snapshots", False, []),
-            Fake("restic", "backups", True, [backup]),
+            Fake("git", "git commits", True, [commit]),
+            Fake("btrfs", "btrfs snapshots", True, [snap_same, snap]),
+            Fake("zfs", "zfs snapshots", False, []),
+            Fake("restic", "restic backups", True, [backup]),
         ]
         groups = registry.lookup_groups(backends, self.target)
         self.assertEqual([(g.name, g.versions) for g in groups],
-                         [("git", [commit]), ("snapshots", [snap]), ("backups", [backup])])
-        self.assertEqual([g.title for g in groups], ["Git commits", "Snapshots", "Backups"])
+                         [("git", [commit]), ("btrfs", [snap]), ("restic", [backup])])
+        self.assertEqual([g.title for g in groups], ["git commits", "btrfs snapshots", "restic backups"])
         self.assertEqual(registry.lookup(backends, self.target), [commit, snap, backup])
 
-    def test_two_backends_of_one_group_merge(self):
-        a, b = version(T1, "btrfs", (1, 1)), version(T2, "zfs", (2, 2))
-        backends = [Fake("btrfs", "snapshots", True, [a]), Fake("zfs", "snapshots", True, [b])]
-        [group] = registry.lookup_groups(backends, self.target)
-        self.assertEqual(group.versions, [b, a])
+    def test_real_backends_name_themselves(self):
+        from nautilus_versions_lib import config
+
+        titles = {b.name: b.title for b in registry.build(config.Config())}
+        self.assertEqual(titles, {"git": "git commits", "btrfs": "btrfs snapshots",
+                                  "zfs": "zfs snapshots", "restic": "restic backups"})
 
     def test_order_follows_config(self):
-        backends = [Fake("restic", "backups", True, [version(T1, "restic", (1, 1))]),
-                    Fake("git", "git", True, [version(T2, "git", ("git", "x"))])]
-        self.assertEqual([g.name for g in registry.lookup_groups(backends, self.target)], ["backups", "git"])
+        backends = [Fake("restic", "restic backups", True, [version(T1, "restic", (1, 1))]),
+                    Fake("git", "git commits", True, [version(T2, "git", ("git", "x"))])]
+        self.assertEqual([g.name for g in registry.lookup_groups(backends, self.target)], ["restic", "git"])
 
     def test_none_only_if_nothing_applies(self):
-        self.assertIsNone(registry.lookup_groups([Fake("a", "git", False, [])], self.target))
-        both = [Fake("a", "git", False, []), Fake("b", "snapshots", True, [])]
+        self.assertIsNone(registry.lookup_groups([Fake("a", "A", False, [])], self.target))
+        both = [Fake("a", "A", False, []), Fake("b", "B", True, [])]
         self.assertEqual(registry.lookup_groups(both, self.target), [])
         self.assertEqual(registry.lookup(both, self.target), [])
 
     def test_empty_groups_are_left_out(self):
         current = self.target.identity
         same = version(T1, "btrfs", current)  # identical to the current file
-        backends = [Fake("btrfs", "snapshots", True, [same]),
-                    Fake("restic", "backups", True, [version(T2, "restic", (9, 9))])]
-        self.assertEqual([g.name for g in registry.lookup_groups(backends, self.target)], ["backups"])
+        backends = [Fake("btrfs", "btrfs snapshots", True, [same]),
+                    Fake("restic", "restic backups", True, [version(T2, "restic", (9, 9))])]
+        self.assertEqual([g.name for g in registry.lookup_groups(backends, self.target)], ["restic"])

@@ -13,8 +13,9 @@ from ..model import Target, Version
 
 class Backend(Protocol):
     name: str
-    group: str
-    """Menu group: "git", "snapshots" or "backups" (see ``registry.GROUP_TITLES``)."""
+    title: str
+    """Heading of this backend's group in the menu, naming it explicitly, e.g.
+    "btrfs snapshots". Not translated (see i18n.UNTRANSLATED_TERMS)."""
 
     def probe(self, target: Target) -> bool:
         """Cheap check (one syscall or so) whether this backend applies.
