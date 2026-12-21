@@ -36,8 +36,8 @@ def build(
 ) -> Nautilus.MenuItem:
     """"Versions ▸" with the newest ``max_items`` versions of each group.
 
-    The Nautilus 4 extension API has no separators: with more than one group,
-    each starts with a disabled heading naming the backend ("git commits",
+    The Nautilus 4 extension API has no separators: each group starts with a
+    disabled heading naming the backend, also when there is only one ("git commits",
     "btrfs snapshots", "zfs snapshots", "restic backups")."""
     if not groups:
         return unavailable()
@@ -49,8 +49,8 @@ def build(
     now = now or datetime.now().astimezone()
     index = 0
     for number, group in enumerate(groups):
-        if len(groups) > 1:
-            submenu.append_item(_item(f"Group{number}", group.title, sensitive=False))
+        # Always, also for a single group: the heading says where versions come from.
+        submenu.append_item(_item(f"Group{number}", group.title, sensitive=False))
         for version in group.versions[:max_items]:
             item = _item(f"Version{index}", format_label(version.time, now, formats=formats))
             item.connect("activate", lambda _item, v=version: actions.reveal(v))

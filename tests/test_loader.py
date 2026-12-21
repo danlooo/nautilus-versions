@@ -125,9 +125,10 @@ class LoaderTest(unittest.TestCase):
             [("git commits", False), (label(0, 0), True), ("btrfs snapshots", False),
              (label(1, 0), True), ("All versions…", True)],
         )
-        # one group: no heading, as before
+        # one group: still with its heading
         single = menu.build(target, groups[1:], max_items=5, now=now).props.menu
-        self.assertEqual([i.props.label for i in single.get_items()], [label(1, 0)])
+        self.assertEqual([(i.props.label, i.props.sensitive) for i in single.get_items()],
+                         [("btrfs snapshots", False), (label(1, 0), True)])
 
     def test_git_commits_in_menu(self):
         import shutil
@@ -156,8 +157,9 @@ class LoaderTest(unittest.TestCase):
             f.write("being edited")
         with mock.patch.dict(os.environ, {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}):
             [(label, sensitive, entries)] = self.items(notes)
-        self.assertEqual((label, sensitive, len(entries), entries[-1]), ("Versions", True, 3, "Compare…"))
-        self.assertTrue(all(LABEL.match(e) for e in entries[:-1]), entries)
+        self.assertEqual((label, sensitive, entries[0], len(entries), entries[-1]),
+                         ("Versions", True, "git commits", 4, "Compare…"))
+        self.assertTrue(all(LABEL.match(e) for e in entries[1:-1]), entries)
         self.assertFalse(os.path.exists(os.path.join(self.tmp.name, "nautilus-versions", "git")))  # nothing written
 
 
@@ -168,16 +170,22 @@ class LiveLoaderTest(LoaderTest):
 
     def test_versions_submenu(self):
         [(label, sensitive, entries)] = self.items(self.path("notes.txt"))
-        # Compare… is always there; without a diff tool its window says what to install
-        self.assertEqual((label, sensitive, len(entries), entries[-1]), ("Versions", True, 3, "Compare…"))
-        self.assertTrue(all(LABEL.match(e) for e in entries[:-1]), entries)
+        # a heading even for one source; Compare… is always there (without a diff
+        # tool its window says what to install)
+        self.assertEqual((label, sensitive, entries[0], len(entries), entries[-1]),
+                         ("Versions", True, self.heading(), 4, "Compare…"))
+        self.assertTrue(all(LABEL.match(e) for e in entries[1:-1]), entries)
+
+    def heading(self):
+        return {"btrfs": "btrfs snapshots", "zfs": "zfs snapshots", "restic": "restic backups"}[live.FS]
 
     def test_all_versions_entry(self):
         from nautilus_versions_lib import config
 
         self.ext.config = config.Config(max_menu_items=1)
         [(_, _, entries)] = self.items(self.path("notes.txt"))
-        self.assertEqual(entries[1:], ["All versions…", "Compare…"])
+        self.assertEqual(entries[0], self.heading())
+        self.assertEqual(entries[2:], ["All versions…", "Compare…"])
 
     def test_not_available(self):
         expected = [("Versions: not available", False, None)]
@@ -186,7 +194,7 @@ class LiveLoaderTest(LoaderTest):
 
     def test_background_of_folder(self):
         [(label, _, entries)] = show(self.ext.get_background_items(FileInfo(self.path("dir"))))
-        self.assertEqual((label, len(entries), entries[-1]), ("Versions", 4, "Compare…"))
+        self.assertEqual((label, entries[0], len(entries), entries[-1]), ("Versions", self.heading(), 5, "Compare…"))
 
     def installed(self, *names):
         return mock.patch(

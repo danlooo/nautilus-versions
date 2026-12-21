@@ -49,10 +49,9 @@ class ComparePicker(Gtk.Window):
 
         rows = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
         rows.add_css_class("boxed-list")
-        headings = len({c.group for c in choices if c.group}) > 1
         group = ""
         for choice in choices:
-            if headings and choice.group and choice.group != group:
+            if choice.group and choice.group != group:  # a heading per group, as in the menu
                 group = choice.group
                 heading = Gtk.Label(label=group, xalign=0, margin_top=6)
                 heading.add_css_class("heading")

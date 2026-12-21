@@ -1,7 +1,7 @@
 # nautilus-versions
 
 This extension for Nautilus (GNOME Files) adds a context menu entry called Versions to view and compare all distinct versions of files and directories.
-Currently, git history, btrfs and zfs snapshots, and restic repositories mounted with `restic mount` are supported. With several of them, the menu shows them in groups.
+Currently, git history, btrfs and zfs snapshots, and restic repositories mounted with `restic mount` are supported. The menu lists versions under a heading naming their source, such as "btrfs snapshots".
 
 ## Get Started
 

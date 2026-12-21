@@ -18,7 +18,7 @@ Right-click a file or folder in Nautilus (43+) and open an earlier version of it
 ## User experience
 
 ```
-Versions  ▸  git commits            (heading, disabled; only with two or more groups)
+Versions  ▸  git commits            (heading, disabled; always shown, also for a single group)
              Today 9:52
              18 Dec 2026 11:00
              btrfs snapshots
@@ -30,7 +30,7 @@ Versions  ▸  git commits            (heading, disabled; only with two or more 
              Compare…
 ```
 
-- **Groups:** one per backend, with a heading that names it: "git commits", "btrfs snapshots", "zfs snapshots", "restic backups", in the order of `backends` in the config. Each shows up to `max_menu_items` versions. The Nautilus 4 extension API has no separators, so a group starts with a disabled heading, and only when more than one group has versions: with one group the menu is a plain list. The Compare window uses the same groups and headings.
+- **Groups:** one per backend, with a heading that names it: "git commits", "btrfs snapshots", "zfs snapshots", "restic backups", in the order of `backends` in the config. Each shows up to `max_menu_items` versions. The Nautilus 4 extension API has no separators, so a group starts with a disabled heading, always, also when only one backend has versions. The Compare window uses the same groups and headings.
 
 | Situation | Menu |
 |---|---|
@@ -181,7 +181,7 @@ Menu texts and labels follow the user's locale. Everything lives in this repo; t
 | Verify btrfs snapshots by `parent_uuid` | Generic layouts can be guessed safely, and foreign subvolumes are never shown. |
 | Dedupe by size and mtime | No file content is read, so the menu stays fast. Edge case: content changed with the mtime restored to its old value counts as identical. |
 | Flat menu, no per-version actions | Keeps the menu fast and simple. Actions such as restore belong to the snapshot window instead (see below). |
-| Groups with disabled headings, not one merged list | git commits, snapshots and backups answer different questions (what was committed, what was on disk, what was backed up). The API has no separators or sections; disabled items are the only way to label parts of a submenu. Without headings when there is only one group, so the common case looks as before. |
+| Groups with disabled headings, not one merged list | git commits, snapshots and backups answer different questions (what was committed, what was on disk, what was backed up). The API has no separators or sections; disabled items are the only way to label parts of a submenu. The heading is shown also for a single group (the maintainer's decision): the user always sees where the versions come from, e.g. git commits rather than snapshots, at the cost of one line. |
 | Headings name the backend ("btrfs snapshots", "restic backups"), not a category ("Snapshots", "Backups") | The user sees exactly where a version comes from, which matters when the same file is in several sources, and when choosing which source to trust or restore from. One group per backend also keeps the code simple: a backend declares its `title`, and no category mapping is needed. btrfs and zfs never apply to the same file, so nothing is split that belonged together. |
 | git in the menu, not in a separate "Git history…" window | Nautilus builds the submenu at right-click and offers no "submenu opened" hook, so it can't be filled lazily. Measured git cost (5–10 ms) is small enough to pay on right-click, with a 1 s limit and a cache. |
 | "Not available" on network and cloud storage, nothing on other unsupported places | Remote storage is where users most expect versions (Nextcloud and the like keep their own), so a missing entry looks like a bug. Elsewhere, e.g. `/proc` or the trash, an entry would be noise. Detected by mountinfo type (the mount found by device number, about 0.2 ms) or by URI scheme, only when no backend applies; no network access. |
