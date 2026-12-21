@@ -40,7 +40,7 @@ Snapshots must be mounted and readable by you. snapper's `.snapshots` is readabl
 
 ### zfs
 
-For a file in a zfs dataset, the extension looks in the hidden `.zfs/snapshot/*` folder at the dataset's mount point. This also works when `snapdir=hidden`. The label is the snapshot's creation time from `zfs list -p`, which needs no root. Each snapshot is asked about once, and `zfs list` runs again only when new snapshots appear. If the `zfs` command is missing, the snapshot folder's modification time is used instead, which may be off. Opening a version makes zfs mount that snapshot for a few minutes, so the first right-click on a dataset with many snapshots can take a moment. Config locations apply to btrfs only.
+For a file in a zfs dataset, the extension looks in the hidden `.zfs/snapshot/*` folder at the dataset's mount point. This also works when `snapdir=hidden`. The label is the snapshot's creation time, read without root: OpenZFS stamps each entry in `.zfs/snapshot` with it, as long as that snapshot is not mounted. Times are remembered while Nautilus runs. A snapshot that someone else mounted before the extension first saw it is the exception. For it, the extension asks `zfs list`, which on Ubuntu works only as root, and otherwise falls back to an approximate time. Opening a version makes zfs mount that snapshot for a few minutes, so the first right-click on a dataset with many snapshots can take a moment. Config locations apply to btrfs only.
 
 ## Configuration
 

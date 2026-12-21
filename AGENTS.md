@@ -44,7 +44,7 @@ NAUTILUS_VERSIONS_DEBUG=1 nautilus   # log every lookup with its duration
   - A subprocess is allowed only if it is cached and has a timeout (see `zfs.creation_times`).
   - Check timings with `NAUTILUS_VERSIONS_DEBUG=1`. A warm lookup takes well under 1 ms on btrfs.
 - **The provider never breaks the menu.** The loader catches every exception and returns `[]`. Keep it that way.
-- **No root.** Use only unprivileged syscalls such as `BTRFS_IOC_GET_SUBVOL_INFO`, `statfs` and `/proc/self/mountinfo`, or read-only commands such as `zfs list`. Never write to snapshots or to the user's files.
+- **No root.** Use only unprivileged syscalls such as `BTRFS_IOC_GET_SUBVOL_INFO`, `statfs` and `/proc/self/mountinfo`, or read-only commands. Don't rely on `zfs list`: it needs root on Ubuntu (`/dev/zfs` is root-only), so it is only a fallback. Never write to snapshots or to the user's files.
 - **Calls to Nautilus's own D-Bus service must be asynchronous.** A synchronous call from inside Nautilus blocks until it times out.
 - **Times:**
   - Backends return timezone-aware `datetime`s (UTC is fine).

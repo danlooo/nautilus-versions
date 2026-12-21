@@ -44,8 +44,22 @@ snapshot mid
 write "$DATA/notes.txt" v3
 write "$DATA/new.txt" "in no snapshot"
 
+# Diagnostics: /dev/zfs permissions decide whether zfs list works without root;
+# unmounted .zfs entries carry the creation time as mtime (stat never mounts).
 ls -l /dev/zfs
 zfs list -t snapshot -o name,creation
+# Python's os.stat, as in the extension: fstatat() never mounts, whereas
+# coreutils stat uses statx(), which may.
+python3 -c 'import os, sys
+for p in sys.argv[1:]:
+    st = os.stat(p)
+    print(p, "dev=%d" % st.st_dev, "mtime=%d" % st.st_mtime)' "$DATA/.zfs/snapshot" "$DATA/.zfs/snapshot/"*
+
+# The true creation times (root may use zfs list), for the non-root tests.
+CREATION=$(zfs list -H -p -o name,creation -t snapshot -d 1 "$POOL/data" |
+    awk -F'\t' '{ sub(/.*@/, "", $1); printf "%s%s=%s", sep, $1, $2; sep = "," }')
+
 echo "NV_LIVE_FS=zfs" >&3
 echo "NV_LIVE_ROOT=$DATA" >&3
 echo "NV_ZFS_DATASET=$POOL/data" >&3
+echo "NV_ZFS_CREATION=$CREATION" >&3

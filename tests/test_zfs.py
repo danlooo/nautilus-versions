@@ -5,6 +5,7 @@ import subprocess
 import tempfile
 import unittest
 from datetime import datetime, timezone
+from types import SimpleNamespace
 from unittest import mock
 
 from nautilus_versions_lib import registry
@@ -18,12 +19,19 @@ def t(hour):
 
 
 class ZfsTest(unittest.TestCase):
+    """Real folder tree; stat() of the .zfs entries is faked: (device, mtime).
+
+    Device 1 is the dataset: the entry is not mounted and its mtime is the
+    creation time. Another device means mounted: the mtime is the snapshot's
+    root folder's, not the creation time."""
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = os.path.realpath(self.tmp.name)
         self.ds = os.path.join(self.root, "ds")
         self.file = os.path.join(self.ds, "dir/file.txt")
-        snap = os.path.join(self.ds, ".zfs/snapshot")
+        self.snapdir = os.path.join(self.ds, ".zfs/snapshot")
+        snap = self.snapdir
 
         def put(path, content, like=None):
             os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -36,27 +44,45 @@ class ZfsTest(unittest.TestCase):
         put(self.file, "current")
         put(f"{snap}/daily-1/dir/file.txt", "old")
         put(f"{snap}/daily-2/dir/file.txt", "current", like=self.file)
-        put(f"{snap}/hourly-3/dir/file.txt", "no creation time known")
+        put(f"{snap}/hourly-3/dir/file.txt", "mounted by someone else")
         os.makedirs(f"{snap}/daily-0")  # file did not exist yet
-        self.fallback_time = datetime.fromtimestamp(os.stat(f"{snap}/hourly-3").st_mtime, tz=timezone.utc)
 
-        self.mount = fs.Mount(dev=1, root="/", mountpoint=self.ds, fstype="zfs", source="tank/ds")
+        self.stats = {
+            snap: (1, 0),
+            f"{snap}/daily-0": (1, t(8).timestamp()),
+            f"{snap}/daily-1": (1, t(9).timestamp()),
+            f"{snap}/daily-2": (1, t(10).timestamp()),
+            f"{snap}/hourly-3": (2, t(6).timestamp()),  # mounted; root folder from 06:00
+        }
+        self.zfs_list = {}
         self.calls = []
-        self.backend = ZfsBackend(
+        self.cache = {}
+        self.mount = fs.Mount(dev=1, root="/", mountpoint=self.ds, fstype="zfs", source="tank/ds")
+        self.backend = self.make_backend()
+
+    def make_backend(self, **kwargs):
+        return ZfsBackend(
             fs_type=lambda p: fs.ZFS_SUPER_MAGIC if p.startswith(self.ds) else 0,
             find_mount=lambda p: self.mount if p.startswith(self.ds) else None,
             creation_times=self.creation_times,
+            stat=self.stat,
+            creation_cache=self.cache,
+            **kwargs,
         )
+
+    def stat(self, path):
+        dev, mtime = self.stats[path]
+        return SimpleNamespace(st_dev=dev, st_mtime=mtime)
 
     def creation_times(self, dataset):
         self.calls.append(dataset)
-        return {f"{dataset}@daily-0": t(8), f"{dataset}@daily-1": t(9), f"{dataset}@daily-2": t(10)}
+        return {f"{dataset}@{name}": time for name, time in self.zfs_list.items()}
 
     def tearDown(self):
         self.tmp.cleanup()
 
-    def names(self, versions):
-        return [os.path.relpath(v.uri.removeprefix("file://"), self.ds) for v in versions]
+    def times_by_name(self, versions):
+        return {os.path.relpath(v.uri.removeprefix("file://"), self.snapdir).split("/")[0]: v.time for v in versions}
 
     def test_probe(self):
         outside = os.path.join(self.root, "outside.txt")
@@ -66,32 +92,46 @@ class ZfsTest(unittest.TestCase):
 
     def test_file_versions(self):
         versions = registry.lookup([self.backend], Target.from_path(self.file))
-        # daily-2 equals the current file; daily-0 lacks it; hourly-3 uses the fallback time.
-        by_name = dict(zip(self.names(versions), (v.time for v in versions)))
-        self.assertEqual(by_name, {
-            ".zfs/snapshot/daily-1/dir/file.txt": t(9),
-            ".zfs/snapshot/hourly-3/dir/file.txt": self.fallback_time,
-        })
+        # daily-2 equals the current file; daily-0 lacks it; hourly-3 is mounted and
+        # zfs list knows nothing, so its root folder's time is the approximation.
+        self.assertEqual(self.times_by_name(versions), {"daily-1": t(9), "hourly-3": t(6)})
+        self.assertEqual(self.calls, ["tank/ds"])
 
     def test_directory_versions(self):
         versions = registry.lookup([self.backend], Target.from_path(os.path.join(self.ds, "dir")))
         self.assertEqual(len(versions), 3)  # daily-1, daily-2, hourly-3
         self.assertTrue(all(v.is_dir for v in versions))
 
-    def test_creation_times_asked_once_per_new_snapshot(self):
-        backend = ZfsBackend(
-            cache_seconds=0,
-            fs_type=lambda p: fs.ZFS_SUPER_MAGIC,
-            find_mount=lambda p: self.mount,
-            creation_times=self.creation_times,
-        )
+    def test_unmounted_entries_need_no_zfs_command(self):
+        self.stats[f"{self.snapdir}/hourly-3"] = (1, t(11).timestamp())
+        versions = self.backend.versions(Target.from_path(self.file))
+        self.assertEqual(self.times_by_name(versions)["hourly-3"], t(11))
+        self.assertEqual(self.calls, [])
+
+    def test_mounted_snapshot_asks_zfs_once(self):
+        self.zfs_list = {"hourly-3": t(11)}
+        backend = self.make_backend(cache_seconds=0)
+        target = Target.from_path(self.file)
+        self.assertEqual(self.times_by_name(backend.versions(target))["hourly-3"], t(11))
+        backend.versions(target)
+        self.assertEqual(self.calls, ["tank/ds"])
+
+    def test_failed_zfs_list_is_not_repeated(self):
+        backend = self.make_backend(cache_seconds=0)
         target = Target.from_path(self.file)
         backend.versions(target)
         backend.versions(target)
-        self.assertEqual(self.calls, ["tank/ds"])  # hourly-3 stays unknown, not asked again
-        os.makedirs(os.path.join(self.ds, ".zfs/snapshot/daily-4"))
-        backend.versions(target)
-        self.assertEqual(self.calls, ["tank/ds", "tank/ds"])
+        self.assertEqual(self.calls, ["tank/ds"])
+
+    def test_times_survive_mounting(self):
+        self.stats[f"{self.snapdir}/hourly-3"] = (1, t(11).timestamp())
+        self.backend.versions(Target.from_path(self.file))
+        for name in ("daily-0", "daily-1", "daily-2", "hourly-3"):  # now all mounted
+            self.stats[f"{self.snapdir}/{name}"] = (9, t(1).timestamp())
+        later = self.make_backend()  # e.g. a new instance after a reload
+        versions = later.versions(Target.from_path(self.file))
+        self.assertEqual(self.times_by_name(versions), {"daily-1": t(9), "daily-2": t(10), "hourly-3": t(11)})
+        self.assertEqual(self.calls, [])
 
     def test_inside_snapshot_or_bind_mount(self):
         target = Target.from_path(self.file)

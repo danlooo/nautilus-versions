@@ -9,6 +9,11 @@ import os
 FS = os.environ.get("NV_LIVE_FS", "")          # "btrfs" or "zfs"
 ROOT = os.environ.get("NV_LIVE_ROOT", "")      # btrfs: mount point; zfs: dataset mount point
 ZFS_DATASET = os.environ.get("NV_ZFS_DATASET", "")
+# "zeta=1766...,alpha=...,mid=...": creation times from zfs list, run as root
+ZFS_CREATION = dict(
+    (name, int(seconds))
+    for name, _, seconds in (item.partition("=") for item in os.environ.get("NV_ZFS_CREATION", "").split(",") if item)
+)
 
 
 def data_dir() -> str:

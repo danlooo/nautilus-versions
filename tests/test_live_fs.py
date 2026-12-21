@@ -16,7 +16,6 @@ import tempfile
 import unittest
 
 from nautilus_versions_lib import actions, config, registry
-from nautilus_versions_lib.backends import zfs
 from nautilus_versions_lib.model import Target
 from tests import live
 
@@ -100,13 +99,18 @@ class LiveZfsTest(Scenario, unittest.TestCase):
     NOTES_SNAPSHOTS = ["mid", "zeta"]
 
     def test_creation_times_without_root(self):
-        times = zfs.creation_times(live.ZFS_DATASET)
-        self.assertEqual(set(times), {f"{live.ZFS_DATASET}@{n}" for n in ("zeta", "alpha", "mid")})
+        # NV_ZFS_CREATION comes from zfs list run as root in the setup script.
+        self.assertEqual(set(live.ZFS_CREATION), {"zeta", "alpha", "mid"})
         versions = lookup(self.path("notes.txt"))
         self.assertEqual(
-            [v.time for v in versions],
-            [times[f"{live.ZFS_DATASET}@mid"], times[f"{live.ZFS_DATASET}@zeta"]],
+            [int(v.time.timestamp()) for v in versions],
+            [live.ZFS_CREATION["mid"], live.ZFS_CREATION["zeta"]],
         )
+
+    def test_times_survive_mounting(self):
+        lookup(self.path("dir"))  # mounts every snapshot
+        versions = lookup(self.path("notes.txt"))  # a new backend instance
+        self.assertEqual([snapshot_name(v) for v in versions], self.NOTES_SNAPSHOTS)
 
     def test_hidden_snapshot_folder(self):
         self.assertNotIn(".zfs", os.listdir(live.ROOT))  # snapdir=hidden, still reachable

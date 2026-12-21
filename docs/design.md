@@ -84,7 +84,12 @@ Only `menu.py`, `actions.py` and the loader use `gi`. Everything else is plain P
 1. **Probe:** `statfs` returns the ZFS magic number.
 2. **Dataset:** the mount is looked up in mountinfo by device number. This works because each zfs dataset has its own device. On btrfs it does not, which is why btrfs walks up instead.
 3. **Snapshots:** listed from `<mountpoint>/.zfs/snapshot/*`, which works even when `snapdir=hidden`. They belong to the dataset by construction, so they need no verification.
-4. **Time:** from `zfs list -H -p -o name,creation -t snapshot -d 1 <dataset>`, which needs no root and times out after 2 s. Creation times never change, so each snapshot is asked about once, and the command runs again only when new names appear. If the `zfs` command is missing, the snapshot folder's mtime is used instead, which is approximate.
+4. **Time, without root:** OpenZFS gives each entry in `.zfs/snapshot` the snapshot's creation time as its mtime (`zfsctl_inode_alloc`, checked in 2.2.2).
+   - The catch: once a snapshot is mounted, which happens on first access and lasts some minutes, the same path shows the snapshot's root folder instead. That folder has a device number of its own, and its mtime is only the last change of the dataset's root folder.
+   - `stat()` (`fstatat`) never mounts. So the backend stats each entry before reading inside it. An entry on the dataset's device gives the exact time, with 1 s resolution.
+   - Times are cached for the whole process, keyed by `(dataset, name, inode number of the entry)`. Our own lookups mount the snapshots, and a time never changes. A snapshot destroyed and re-created under the same name gets a new inode number.
+   - For a snapshot someone else mounted before we saw it, the backend runs `zfs list -H -p -o name,creation -t snapshot -d 1 <dataset>` once, with a 2 s timeout. That works only as root or with a readable `/dev/zfs`; Ubuntu's is `crw------- root`. Otherwise the time is the mounted root folder's mtime, an approximation.
+   - Not used: `zfs list` as the main source. CI showed it fails without root on Ubuntu 24.04.
 5. **Skipped:** bind mounts, and paths already inside a snapshot (dataset name containing `@`).
 6. **Cost:** zfs automounts each snapshot on first access, so the first right-click on a dataset with many snapshots is slower.
 
@@ -165,7 +170,8 @@ Right-clicking a file inside snapshot `X` lists the same file in the other snaps
   Then all tests run as the normal `runner` user. `tests/test_live_fs.py` and the live part of `tests/test_loader.py` check:
   - the distinct versions, with their contents;
   - the `parent_uuid` rejection;
-  - `zfs list` and snapshot automount without root;
+  - zfs creation times without root, compared with `zfs list` run as root by the setup script;
+  - snapshot automount without root;
   - the menu.
 
   With `NV_LIVE_FS` set, a missing dependency is an error rather than a skip, so CI cannot pass without testing.
