@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Callable, Optional
 
 from .backends import Backend
+from .backends.borg import BorgBackend
 from .backends.btrfs import BtrfsBackend
 from .backends.git import GitBackend
 from .backends.restic import ResticBackend
@@ -21,6 +22,7 @@ FACTORIES: dict[str, Callable[[Config], Backend]] = {
     "btrfs": lambda c: BtrfsBackend(locations=c.locations, cache_seconds=c.cache_seconds),
     "zfs": lambda c: ZfsBackend(cache_seconds=c.cache_seconds),
     "restic": lambda c: ResticBackend(host=c.restic_host, cache_seconds=c.cache_seconds),
+    "borg": lambda c: BorgBackend(archives=c.borg_archives, cache_seconds=c.cache_seconds),
 }
 
 

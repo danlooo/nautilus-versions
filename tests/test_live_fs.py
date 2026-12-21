@@ -1,4 +1,4 @@
-"""Versions on a real btrfs or zfs filesystem or restic mount, as a non-root user.
+"""Versions on a real btrfs or zfs filesystem, restic or borg mount or git repository, as a non-root user.
 
 The scenario (see .github/scripts/setup-*.sh) in the data folder:
 
@@ -10,6 +10,7 @@ The scenario (see .github/scripts/setup-*.sh) in the data folder:
 btrfs adds an unrelated subvolume whose snapshot sits next to the others, and
 a snapper-style layout. zfs snapshot names sort differently from their order.
 restic snapshots are backups s1, s2, s3 (tags) in a mounted repository.
+borg snapshots are archives a1, a2, a3 in a mounted repository.
 git snapshots are commits c1, c2 (changes another file), c3; new.txt is untracked.
 """
 
@@ -144,6 +145,23 @@ class LiveResticTest(Scenario, unittest.TestCase):
         from nautilus_versions_lib.backends.restic import restic_mounts
 
         self.assertEqual(restic_mounts(), [live.RESTIC_MOUNT])
+
+
+@unittest.skipUnless(live.FS == "borg", "no live borg mount (see .github/scripts/setup-borg.sh)")
+class LiveBorgTest(Scenario, unittest.TestCase):
+    # Archives a1, a2 (unchanged), a3; the archive names are the folder names.
+    NOTES_SNAPSHOTS = ["a3", "a1"]
+
+    def test_times_are_borg_archive_times(self):
+        self.assertEqual(set(live.BORG_TIMES), {"a1", "a2", "a3"})
+        versions = lookup(self.path("dir"))
+        self.assertEqual({snapshot_name(v): v.time for v in versions}, live.BORG_TIMES)
+        self.assertTrue(all(v.source == "borg" for v in versions))
+
+    def test_found_in_mountinfo(self):
+        from nautilus_versions_lib.backends.borg import borg_mounts
+
+        self.assertEqual(borg_mounts(), [live.BORG_MOUNT])
 
 
 @unittest.skipUnless(live.FS == "git", "no live git repository (see .github/scripts/setup-git.sh)")

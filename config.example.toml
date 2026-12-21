@@ -9,7 +9,7 @@ max_menu_items = 15
 # offers no way to, e.g. versions other than 46).
 open_in_new_window = true
 
-# Seconds to remember the snapshot list of a btrfs subvolume, zfs dataset or restic mount.
+# Seconds to remember the snapshot list of a btrfs subvolume, zfs dataset or restic or borg mount.
 cache_seconds = 30
 
 # Diff tool for "Compare…": meld, code, codium or kdiff3. Default: the tool
@@ -23,8 +23,8 @@ compare_warn_mb = 10
 
 # Sources to ask. Every one that applies to a file answers. The menu shows
 # one group per source, in this order, headed "git commits", "btrfs snapshots",
-# "zfs snapshots", "restic backups".
-backends = ["git", "btrfs", "zfs", "restic"]
+# "zfs snapshots", "restic backups", "borg backups".
+backends = ["git", "btrfs", "zfs", "restic", "borg"]
 
 # git only: the newest commits of a file to list. git never runs code from the
 # repository's config, and runs at most 1 s per right-click.
@@ -42,6 +42,17 @@ git_max_commits = 100
 
 # restic only: show backups of this host (restic's --host). Default: this machine.
 # restic_host = "laptop"
+
+# borg: like restic, no path to configure. After
+#
+#   borg mount /srv/borg-repo ~/mnt/borg
+#
+# the menu also lists backups from ~/mnt/borg/<archive>/, with the same 1 s
+# time limit. Mount the whole repository, not a single archive (repo::archive).
+
+# borg only: a glob of the archive names to show, e.g. this machine's archives
+# when several machines back up into one repository. Default: all.
+# borg_archives = "laptop-*"
 
 # btrfs only: extra places with snapshots, besides .snapshots/* and .snapshots/*/snapshot
 # next to the subvolume and its parent folders. `pattern` is a glob for the

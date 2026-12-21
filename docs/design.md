@@ -1,15 +1,15 @@
 # nautilus-versions: design
 
-Status: git, btrfs, zfs, restic (mounted), compare and translations implemented; versions of files inside btrfs snapshots are planned (see Planned). Background: [nautilus-btrbk#2](https://github.com/danlooo/nautilus-btrbk/issues/2).
+Status: git, btrfs, zfs, restic and borg (mounted), compare and translations implemented; versions of files inside btrfs snapshots are planned (see Planned). Background: [nautilus-btrbk#2](https://github.com/danlooo/nautilus-btrbk/issues/2).
 
 ## Goal
 
-Right-click a file or folder in Nautilus (43+) and open an earlier version of it from git history, filesystem snapshots or a mounted restic repository, whichever tool made the snapshots, without root.
+Right-click a file or folder in Nautilus (43+) and open an earlier version of it from git history, filesystem snapshots or a mounted restic or borg repository, whichever tool made the snapshots, without root.
 
 **Non-goals:**
 - Creating, deleting or rolling back snapshots.
 - Diffing.
-- Reading backup repositories (borg, restic) directly. A repository the user mounted (`restic mount`) is just folders.
+- Reading backup repositories (borg, restic) directly. A repository the user mounted (`restic mount`, `borg mount`) is just folders.
 - Mounting anything.
 - Reaching unmounted snapshots or other disks.
 - SMB.
@@ -30,7 +30,7 @@ Versions  ▸  Compare…
              15 Dec 2026 02:00
 ```
 
-- **Groups:** one per backend, with a heading that names it: "git commits", "btrfs snapshots", "zfs snapshots", "restic backups", in the order of `backends` in the config. Each shows up to `max_menu_items` versions. The Nautilus 4 extension API has no separators, so a group starts with a disabled heading, always, also when only one backend has versions. The Compare window uses the same groups and headings.
+- **Groups:** one per backend, with a heading that names it: "git commits", "btrfs snapshots", "zfs snapshots", "restic backups", "borg backups", in the order of `backends` in the config. Each shows up to `max_menu_items` versions. The Nautilus 4 extension API has no separators, so a group starts with a disabled heading, always, also when only one backend has versions. The Compare window uses the same groups and headings.
 
 | Situation | Menu |
 |---|---|
@@ -72,8 +72,9 @@ nautilus_versions_lib/
   backends/
     __init__.py                 Backend protocol: probe(target), versions(target)
     snapshot_dirs.py            shared by sources whose snapshots are folders
+    mounted.py                  shared by FUSE-mounted backups (restic, borg)
     fs.py                       statfs type, /proc/self/mountinfo
-    btrfs.py  zfs.py  restic.py
+    btrfs.py  zfs.py  restic.py  borg.py
 ```
 
 Only `menu.py`, `actions.py`, `picker.py` (GTK 4) and the loader use `gi`. Everything else is plain Python and is tested without Nautilus.
@@ -83,7 +84,7 @@ Only `menu.py`, `actions.py`, `picker.py` (GTK 4) and the loader use `gi`. Every
 - `identity` is the dedupe key: `(size, mtime_ns)` for files, `None` for folders, which never collapse.
 
 **Lookup:**
-1. `registry.lookup_groups` asks the backends in config order. Every one whose `probe()` succeeds answers. Each backend's versions form one group, headed by the backend's `title`. btrfs and zfs exclude each other (a file is on one filesystem), but git history and a restic backup can cover the same file as either.
+1. `registry.lookup_groups` asks the backends in config order. Every one whose `probe()` succeeds answers. Each backend's versions form one group, headed by the backend's `title`. btrfs and zfs exclude each other (a file is on one filesystem), but git history and a restic or borg backup can cover the same file as either.
 2. `probe()` must be cheap: one syscall, or a cached answer.
 3. `None` means no backend applies, so the menu is hidden. `[]` (every group empty, empty groups are left out) means a backend applies but found no other version, so the menu says "not available".
 
@@ -101,7 +102,8 @@ Discovery doesn't depend on which tool made the snapshots: no tool's config is r
 | Own scripts | In `.snapshots/`, elsewhere through `[[location]]` |
 | Any zfs tool (sanoid, zfs-auto-snapshot, zrepl, zsys, manual) | Always, through `.zfs/snapshot` |
 | restic | While the repository is mounted with `restic mount`, by any user-run command or service |
-| Backups on other disks, borg | No (non-goal) |
+| borg | While the repository is mounted with `borg mount` (all archives, not `repo::archive`) |
+| Backups on other disks | No (non-goal) |
 
 Snapshots must be mounted and readable by the user.
 
@@ -152,6 +154,17 @@ Files only (folders have no versions of their own in git). Folders were left out
 4. **Probe:** a restic mount exists, the target is not inside it, and the target's top folder (`home` for `/home/me/notes.txt`) is in the newest snapshot. Otherwise `/tmp` would show "Versions: not available" whenever a backup is mounted. The snapshot list and that folder list are cached for 30 s.
 5. **Cost and time limit:** looking up a path makes restic load directory data, usually from its local cache but possibly from the repository. A lookup checks snapshots newest first and stops after 1 s, keeping what it found (logged as a warning). Repeated lookups are fast, because restic caches what it loaded.
 
+Steps 1, 3, 4 and 5 are shared with borg in `backends/mounted.py`.
+
+### borg
+
+`borg mount <repository> <dir>` shows each archive as a folder named after it, holding the backed-up files at their original path without the leading `/`: `<dir>/<archive>/home/me/notes.txt`. As with restic, only the mount is read.
+
+1. **Mount:** a FUSE mount with source `borgfs` (fstype `fuse` or `fuse.borgfs`).
+2. **Archives:** the folders directly in the mount whose name matches the config's `borg_archives` glob (default `*`). One repository can hold archives of several machines; borg records no host in the path, so the user names them, e.g. `laptop-*`. A single-archive mount (`repo::archive`) has another layout and is not supported.
+3. **Time:** the archive folder's mtime, which borg's FUSE code sets to the archive's start time as `int(timestamp * 1e9)`. Floating point can put that a few hundred nanoseconds below the archive's microsecond, so borg rounds to the nearest microsecond (restic truncates, as its times have nanoseconds).
+4. **Probe, cost and time limit:** as for restic. Opening an archive folder makes borg load that archive's item list once.
+
 ## Translations
 
 Menu texts and labels follow the user's locale. Everything lives in this repo; there is no build step and no translation service.
@@ -170,7 +183,7 @@ Menu texts and labels follow the user's locale. Everything lives in this repo; t
   - 21 languages ship: ar, cs, da, de, es, fi, fr, hu, it, ja, ko, nl, pl, pt, pt_BR, ru, sv, tr, uk, zh_CN and zh_TW. Claude translated them, as each file's header says. Corrections from native speakers come in as normal pull requests.
   - `nautilus-versions.pot` is the template for new languages.
   - A test fails if any string marked with `_()` is missing from the template or from any language.
-  - The terms "Snapshot", "git commit" and "backup" are never translated (the maintainer's decision): the group headings read "git commits", "btrfs snapshots", "zfs snapshots" and "restic backups" in every language (they are not marked for translation and have no `.po` entries), and a test checks that any translation of a text containing them keeps the English word.
+  - The terms "Snapshot", "git commit" and "backup" are never translated (the maintainer's decision): the group headings read "git commits", "btrfs snapshots", "zfs snapshots", "restic backups" and "borg backups" in every language (they are not marked for translation and have no `.po` entries), and a test checks that any translation of a text containing them keeps the English word.
 - **Not translated:** symlink names in the "All versions…" folder stay ISO-like (`YYYY-MM-DD HH.MM`), so they sort by time in any language. Log messages stay in English.
 
 ## Decisions
@@ -211,7 +224,6 @@ Right-clicking a file inside snapshot `X` lists the same file in the other snaps
 | Feature | Where it goes |
 |---|---|
 | sftp | A backend whose `probe` accepts `sftp://` targets and whose `versions` return `sftp://` URIs found over ssh. `Target` would need a URI variant, because it is path-only today. |
-| borg | Only through an already mounted repository (`borg mount`), like restic. Archive folders are `<mount>/<archive>/<path>`; check whether borg sets the archive time as their mtime before relying on it. |
 | Restore | A "Restore…" menu entry on files inside a snapshot, copying the file next to the original, as in kio-snapshot and snapshot-explorer. Needs a "which original belongs to this snapshot path" helper per backend. |
 
 ## Testing
@@ -222,7 +234,7 @@ Right-clicking a file inside snapshot `X` lists the same file in the other snaps
 - Backends are tested on real folder trees with faked filesystem calls: `subvol_info`, `stat`, `fs_type`, `find_mount` and `creation_times` are constructor parameters. git is tested on real temporary repositories with fixed commit times; git is on every CI runner, so this needs no VM setup.
 - `tests/test_loader.py` drives the real `NautilusVersionsExtension` with the Nautilus 4.0 bindings, when `python3-nautilus` is installed.
 - A live test runs the real btrfs ioctl when `/` has readable snapshots.
-- **CI on real filesystems** (`.github/workflows/ci.yml`). A GitHub Ubuntu runner is a VM with passwordless `sudo`, so no nested VM is needed. Per backend, `.github/scripts/setup-<backend>.sh` prepares it: `setup-{btrfs,zfs}.sh` run as root. `setup-restic.sh` makes the same scenario with backups instead of snapshots in a local repository and mounts it with `restic mount`, as the runner user, because a FUSE mount is only visible to the user who mounted it:
+- **CI on real filesystems** (`.github/workflows/ci.yml`). A GitHub Ubuntu runner is a VM with passwordless `sudo`, so no nested VM is needed. Per backend, `.github/scripts/setup-<backend>.sh` prepares it: `setup-{btrfs,zfs}.sh` run as root. `setup-restic.sh` and `setup-borg.sh` make the same scenario with backups instead of snapshots in a local repository and mount it with `restic mount` or `borg mount`, as the runner user, because a FUSE mount is only visible to the user who mounted it:
   1. Create the filesystem in an image file.
   2. Write files, and take snapshots between changes:
      - `notes.txt` v1 → snapshot → snapshot (unchanged) → v2 → snapshot → v3.
@@ -233,6 +245,7 @@ Right-clicking a file inside snapshot `X` lists the same file in the other snaps
      - btrfs: an unrelated subvolume's snapshot in the same folder, and a snapper layout.
      - zfs: snapshot names that sort differently from their creation order.
      - restic: times compared with `restic snapshots --json`; the mount found through mountinfo.
+     - borg: times compared with `borg list --json`, which confirms the folder mtime; the mount found through mountinfo.
      - git (`setup-git.sh`, as the runner user): commits instead of snapshots, one commit that doesn't touch the file, an untracked file, no folder versions; plus a 10,000-commit history built with `git fast-import`, for the commit cap (a file changed in every commit gives 99 versions) and the time limit (a file changed only in the first commit makes git walk the whole history: 42 ms locally).
 
   Then all tests run as the normal `runner` user. `tests/test_live_fs.py` and the live part of `tests/test_loader.py` check:

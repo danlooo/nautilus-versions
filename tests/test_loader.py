@@ -177,7 +177,7 @@ class LiveLoaderTest(LoaderTest):
         self.assertTrue(all(LABEL.match(e) for e in entries[2:]), entries)
 
     def heading(self):
-        return {"btrfs": "btrfs snapshots", "zfs": "zfs snapshots", "restic": "restic backups",
+        return {"btrfs": "btrfs snapshots", "zfs": "zfs snapshots", "restic": "restic backups", "borg": "borg backups",
                 "git": "git commits"}[live.FS]
 
     def test_all_versions_entry(self):

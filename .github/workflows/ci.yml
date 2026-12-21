@@ -30,13 +30,14 @@ jobs:
     # run all tests as the normal runner user, proving no root is needed.
     # restic: back up between changes and `restic mount` the repository, as the
     # runner user, since a FUSE mount is only visible to the user who mounted it.
+    # borg: the same with `borg mount`.
     # git: commit between changes, plus a 10,000-commit history, as the runner user.
     name: Real ${{ matrix.fs }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        fs: [btrfs, zfs, restic, git]
+        fs: [btrfs, zfs, restic, borg, git]
     steps:
       - uses: actions/checkout@v4
       - name: Install Nautilus Python and GTK 4 bindings
@@ -45,7 +46,7 @@ jobs:
           sudo apt-get install -y -qq python3-nautilus gir1.2-gtk-4.0
       - name: Create ${{ matrix.fs }} with files and snapshots
         run: |
-          if [ "${{ matrix.fs }}" = restic ] || [ "${{ matrix.fs }}" = git ]; then
+          if [ "${{ matrix.fs }}" = restic ] || [ "${{ matrix.fs }}" = borg ] || [ "${{ matrix.fs }}" = git ]; then
             bash .github/scripts/setup-${{ matrix.fs }}.sh >> "$GITHUB_ENV"
           else
             sudo bash .github/scripts/setup-${{ matrix.fs }}.sh "$(id -un)" >> "$GITHUB_ENV"

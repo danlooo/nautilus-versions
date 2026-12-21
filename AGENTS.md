@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Nautilus extension (Python, nautilus-python 4.0, Nautilus 43+) that lists earlier versions of a file from git history, btrfs and zfs snapshots and mounted restic repositories.
+Nautilus extension (Python, nautilus-python 4.0, Nautilus 43+) that lists earlier versions of a file from git history, btrfs and zfs snapshots and mounted restic and borg repositories.
 
 - [README.md](README.md) is the user documentation; [CONTRIBUTING.md](CONTRIBUTING.md) is for contributors.
 - [docs/design.md](docs/design.md) explains the design and the reasons behind it. Read it before changing behaviour.
@@ -18,9 +18,9 @@ NAUTILUS_VERSIONS_DEBUG=1 nautilus   # log every lookup with its duration
 - **Python for tests:** they don't need `gi`, so any Python 3.11+ works. They use stdlib `unittest`, because pytest is not installed. Keep them runnable without pytest.
 - **Restarting Nautilus:** `nautilus -q` closes all of the user's Nautilus windows. Ask before running it.
 - **Live filesystem tests** (`tests/test_live_fs.py`, live part of `tests/test_loader.py`) skip unless `.github/scripts/setup-*.sh` prepared a filesystem and set `NV_LIVE_*`.
-  - The scripts install packages and create a pool or mount on the machine (`setup-restic.sh` as the user, with sudo for apt). They are meant for the CI VM: don't run them on a developer's machine.
+  - The scripts install packages and create a pool or mount on the machine (`setup-restic.sh` and `setup-borg.sh` as the user, with sudo for apt). They are meant for the CI VM: don't run them on a developer's machine.
   - Exception: `setup-git.sh` needs no root and only writes `$HOME/nv-git`; run it locally with `HOME` pointing to a scratch folder, then source its output and run the tests.
-  - Test scenario changes there by pushing and watching the `Real btrfs` / `Real zfs` / `Real restic` / `Real git` jobs.
+  - Test scenario changes there by pushing and watching the `Real btrfs` / `Real zfs` / `Real restic` / `Real borg` / `Real git` jobs.
   - If you change the scenario, change the script and `tests/test_live_fs.py` together.
 
 ## Layout
@@ -33,7 +33,7 @@ NAUTILUS_VERSIONS_DEBUG=1 nautilus   # log every lookup with its duration
 | `nautilus_versions_lib/i18n.py`, `labels.py`, `po/` | Our translations (`.po` read at runtime), Nautilus's date patterns, label formatting |
 | `nautilus_versions_lib/menu.py`, `actions.py` | Nautilus menu items; click actions through `org.freedesktop.FileManager1`, launching tools |
 | `nautilus_versions_lib/compare.py`, `picker.py` | Diff tools and the compare window's rows (no `gi`); the GTK 4 compare window |
-| `nautilus_versions_lib/backends/` | `git.py`, `btrfs.py`, `zfs.py`, `restic.py` (a `restic mount`); `snapshot_dirs.py` (shared folder-snapshot helpers); `fs.py` (statfs, mountinfo) |
+| `nautilus_versions_lib/backends/` | `git.py`, `btrfs.py`, `zfs.py`, `restic.py`, `borg.py` (a `restic mount` / `borg mount`, sharing `mounted.py`); `snapshot_dirs.py` (shared folder-snapshot helpers); `fs.py` (statfs, mountinfo) |
 | `tests/` | `unittest` modules; `registry` and `model` are covered through the backend tests; `menu.py` is covered by `test_loader.py`; `test_picker.py` needs a display and skips in CI |
 
 ## Rules
@@ -68,7 +68,7 @@ NAUTILUS_VERSIONS_DEBUG=1 nautilus   # log every lookup with its duration
    - If its versions are not readable paths, set `Version.materialize`.
 2. Register it in `registry.FACTORIES`. Add it to `config.DEFAULT_BACKENDS` only if it is safe and cheap on every machine.
 3. Take filesystem access as constructor parameters, as `BtrfsBackend(info=, stat=)` and `ZfsBackend(fs_type=, find_mount=, creation_times=)` do.
-4. Test it on a real temporary folder tree with those parameters faked; see `tests/test_btrfs.py`, `tests/test_zfs.py`, `tests/test_restic.py` and `tests/test_git.py`.
+4. Test it on a real temporary folder tree with those parameters faked; see `tests/test_btrfs.py`, `tests/test_zfs.py`, `tests/test_restic.py`, `tests/test_borg.py` (sharing `tests/mounted_cases.py`) and `tests/test_git.py`.
 5. Always add a real CI job for it (see "Testing" in the design doc): `.github/scripts/setup-<name>.sh` that prepares the real filesystem, repository or mount with the shared scenario, a `Live<Name>Test(Scenario)` in `tests/test_live_fs.py` that skips without `NV_LIVE_FS=<name>`, and `<name>` in the `filesystem` matrix of `.github/workflows/ci.yml`.
 6. Update `docs/design.md` ("How snapshots are found" and the backend's own section), the "Supported snapshots" paragraph in `README.md`, and `config.example.toml` if config changes.
 

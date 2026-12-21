@@ -50,7 +50,8 @@ class LookupGroupsTest(unittest.TestCase):
 
         titles = {b.name: b.title for b in registry.build(config.Config())}
         self.assertEqual(titles, {"git": "git commits", "btrfs": "btrfs snapshots",
-                                  "zfs": "zfs snapshots", "restic": "restic backups"})
+                                  "zfs": "zfs snapshots", "restic": "restic backups",
+                                  "borg": "borg backups"})
 
     def test_order_follows_config(self):
         backends = [Fake("restic", "restic backups", True, [version(T1, "restic", (1, 1))]),

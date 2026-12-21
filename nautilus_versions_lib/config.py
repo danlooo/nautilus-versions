@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 
 from . import log
 
-DEFAULT_BACKENDS = ("git", "btrfs", "zfs", "restic")
+DEFAULT_BACKENDS = ("git", "btrfs", "zfs", "restic", "borg")
 
 
 @dataclass(frozen=True)
@@ -34,6 +34,8 @@ class Config:
     """Host name of the restic snapshots to show; default: this machine's."""
     git_max_commits: int = 100
     """Newest commits of a file to list."""
+    borg_archives: str = "*"
+    """Glob of the borg archive names to show, e.g. "laptop-*"."""
 
 
 def default_path() -> str:
@@ -77,4 +79,5 @@ def parse(data: dict) -> Config:
         compare_warn_mb=max(0.0, float(data.get("compare_warn_mb", defaults.compare_warn_mb))),
         restic_host=str(data.get("restic_host", defaults.restic_host)),
         git_max_commits=max(1, int(data.get("git_max_commits", defaults.git_max_commits))),
+        borg_archives=str(data.get("borg_archives", defaults.borg_archives)),
     )
