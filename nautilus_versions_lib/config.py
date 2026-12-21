@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 
 from . import log
 
-DEFAULT_BACKENDS = ("btrfs",)
+DEFAULT_BACKENDS = ("btrfs", "zfs")
 
 
 @dataclass(frozen=True)

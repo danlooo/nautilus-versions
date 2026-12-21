@@ -4,10 +4,13 @@
 # Versions shown directly in the menu; the rest via "All versions…".
 max_menu_items = 15
 
-# Seconds to remember the snapshot list of a subvolume.
+# Seconds to remember the snapshot list of a btrfs subvolume or zfs dataset.
 cache_seconds = 30
 
-# Extra places with snapshots, besides .snapshots/* and .snapshots/*/snapshot
+# Sources to ask, in this order. The first one that applies to a file answers.
+backends = ["btrfs", "zfs"]
+
+# btrfs only: extra places with snapshots, besides .snapshots/* and .snapshots/*/snapshot
 # next to the subvolume and its parent folders. `pattern` is a glob for the
 # snapshot folders inside `path` and may contain "/". Snapshots are only used
 # if btrfs confirms they were taken of the file's subvolume.

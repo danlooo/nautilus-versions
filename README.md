@@ -17,7 +17,7 @@ Only versions that differ (by size and modification time) from the current file 
 ## Requirements
 
 - Nautilus 43 or newer, with `python3-nautilus` (`sudo apt install python3-nautilus`)
-- btrfs, Linux 4.18 or newer. No root needed.
+- btrfs (Linux 4.18 or newer) or zfs. No root needed.
 
 ## Install
 
@@ -30,9 +30,15 @@ This copies `nautilus_versions.py` and `nautilus_versions_lib/` to `~/.local/sha
 
 ## How snapshots are found
 
+### btrfs
+
 For a file in btrfs subvolume `S`, the extension looks in `.snapshots/*` and `.snapshots/*/snapshot` (snapper) of `S` and of each folder above it, then in the locations from the config file. A folder counts as a snapshot only if btrfs reports that it is a subvolume whose `parent_uuid` is the uuid of `S`. Its creation time is used as the label, so folder names don't matter.
 
 Snapshots must be mounted and readable by you. snapper's `.snapshots` is readable by root only by default. Allow your user with snapper's `ALLOW_USERS` / `SYNC_ACL`, or with `setfacl`.
+
+### zfs
+
+For a file in a zfs dataset, the extension looks in the hidden `.zfs/snapshot/*` folder at the dataset's mount point. This also works when `snapdir=hidden`. The label is the snapshot's creation time from `zfs list -p`, which needs no root. Each snapshot is asked about once, and `zfs list` runs again only when new snapshots appear. If the `zfs` command is missing, the snapshot folder's modification time is used instead, which may be off. Opening a version makes zfs mount that snapshot for a few minutes, so the first right-click on a dataset with many snapshots can take a moment. Config locations apply to btrfs only.
 
 ## Configuration
 
@@ -51,9 +57,9 @@ Code layout:
 
 - `nautilus_versions.py`: the Nautilus loader.
 - `nautilus_versions_lib/`: everything else.
-  - `backends/`: one module per kind of source.
+  - `backends/`: one module per kind of source (`btrfs.py`, `zfs.py`). `snapshot_dirs.py` is shared by sources whose snapshots are folders, and `fs.py` has filesystem helpers.
   - `registry.py`: says which backends are used.
   - `menu.py`: builds the menu.
   - `actions.py`: what a click does.
 
-A new source (zfs, sftp, git, …) is a class with `probe(target)` and `versions(target)` in `backends/`, plus one entry in `registry.FACTORIES`. Sources whose versions are not plain paths can set `Version.materialize` to produce a readable copy on demand.
+A new source (sftp, git, …) is a class with `probe(target)` and `versions(target)` in `backends/`, plus one entry in `registry.FACTORIES`. Sources whose versions are not plain paths can set `Version.materialize` to produce a readable copy on demand.

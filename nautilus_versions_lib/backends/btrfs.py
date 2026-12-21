@@ -9,19 +9,17 @@ from __future__ import annotations
 
 import fcntl
 import os
-import stat
 import struct
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Callable, Iterable, Optional
 from uuid import UUID
 
 from .. import log
 from ..cache import TTLCache
 from ..config import Location
-from ..model import Target, Version, identity_of
-from .snapshot_dirs import BTRFS_LAYOUTS, ancestors, candidates
+from ..model import Target, Version
+from .snapshot_dirs import BTRFS_LAYOUTS, Snapshot, ancestors, candidates, directory_of, versions_in
 
 SUBVOL_ROOT_INODE = 256  # BTRFS_FIRST_FREE_OBJECTID
 
@@ -69,12 +67,6 @@ def subvol_info(directory: str) -> SubvolInfo:
     return SubvolInfo.unpack(buf)
 
 
-@dataclass(frozen=True)
-class Snapshot:
-    path: str
-    otime: datetime
-
-
 class BtrfsBackend:
     name = "btrfs"
 
@@ -92,13 +84,9 @@ class BtrfsBackend:
         self._stat = stat
         self._snapshots: TTLCache[list[Snapshot]] = TTLCache(cache_seconds)
 
-    @staticmethod
-    def _directory(target: Target) -> str:
-        return target.path if target.is_dir else os.path.dirname(target.path)
-
     def probe(self, target: Target) -> bool:
         try:
-            self._info(self._directory(target))
+            self._info(directory_of(target))
         except OSError:
             return False
         return True
@@ -135,32 +123,15 @@ class BtrfsBackend:
             except OSError:
                 continue
             if info.parent_uuid == uuid:
-                found.append(Snapshot(path=path, otime=info.otime))
+                found.append(Snapshot(path=path, time=info.otime))
         log.debug("btrfs: %d snapshots of %s (%s)", len(found), root, uuid)
         return found
 
     def versions(self, target: Target) -> list[Version]:
-        root = self.subvolume_root(self._directory(target))
+        root = self.subvolume_root(directory_of(target))
         if self._stat(root).st_ino != SUBVOL_ROOT_INODE:
             log.debug("btrfs: %s is not a subvolume root, giving up", root)
             return []
         snapshots = self.snapshots_of(root, self._info(root).uuid)
         relative = os.path.relpath(target.path, root)
-
-        result = []
-        for snapshot in snapshots:
-            path = os.path.normpath(os.path.join(snapshot.path, relative))
-            try:
-                st = os.lstat(path)
-            except OSError:
-                continue
-            result.append(
-                Version(
-                    time=snapshot.otime,
-                    uri=Path(path).as_uri(),
-                    source=self.name,
-                    identity=identity_of(st),
-                    is_dir=stat.S_ISDIR(st.st_mode),
-                )
-            )
-        return result
+        return versions_in(snapshots, relative, self.name)

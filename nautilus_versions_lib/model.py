@@ -18,7 +18,10 @@ class Target:
 
     @classmethod
     def from_path(cls, path: str) -> "Target":
-        path = os.path.abspath(path)
+        # Resolve symlinks in the parent folders, so the path matches mount points;
+        # keep the last component, so a symlink is looked up as itself.
+        head, tail = os.path.split(os.path.abspath(path))
+        path = os.path.join(os.path.realpath(head), tail) if tail else head
         return cls(path=path, stat=os.lstat(path))
 
     @property

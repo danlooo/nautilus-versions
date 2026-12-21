@@ -25,4 +25,4 @@ class LiveBtrfsTest(unittest.TestCase):
         self.assertTrue(all(v.uri.endswith("/etc/hostname") for v in versions))
 
     def test_snapshot_times_are_aware(self):
-        self.assertTrue(all(s.otime.tzinfo is not None for s in SNAPSHOTS))
+        self.assertTrue(all(s.time.tzinfo is not None for s in SNAPSHOTS))

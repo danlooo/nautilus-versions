@@ -6,14 +6,16 @@ from typing import Callable, Optional
 
 from .backends import Backend
 from .backends.btrfs import BtrfsBackend
+from .backends.zfs import ZfsBackend
 from .config import Config
 from .dedupe import distinct
 from .model import Target, Version
 from . import log
 
-# Add zfs, sftp, git, ... here: name -> factory(config).
+# Add sftp, git, ... here: name -> factory(config).
 FACTORIES: dict[str, Callable[[Config], Backend]] = {
     "btrfs": lambda c: BtrfsBackend(locations=c.locations, cache_seconds=c.cache_seconds),
+    "zfs": lambda c: ZfsBackend(cache_seconds=c.cache_seconds),
 }
 
 

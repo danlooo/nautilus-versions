@@ -1,20 +1,59 @@
-"""Find candidate snapshot folders: a location plus a folder pattern.
+"""Snapshots that are readable folders: shared by the btrfs and zfs backends.
 
-Shared by the btrfs backend and (later) zfs, whose snapshots are readable
-folders too. Candidates are only guesses; each backend verifies them.
+``candidates`` turns a location plus a folder pattern into possible snapshot
+folders (only guesses; each backend verifies them). ``versions_in`` looks up a
+target inside a list of snapshots.
 """
 
 from __future__ import annotations
 
 import glob
 import os
+import stat
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
 from typing import Iterable, Iterator
 
 from ..config import Location
+from ..model import Target, Version, identity_of
 
 # Relative to the subvolume (or any of its ancestors). btrbk-like and snapper.
 BTRFS_LAYOUTS: tuple[str, ...] = (".snapshots/*", ".snapshots/*/snapshot")
-# Later, for zfs: (".zfs/snapshot/*",)
+
+
+@dataclass(frozen=True)
+class Snapshot:
+    """The root folder of one snapshot of a filesystem, and when it was taken."""
+
+    path: str
+    time: datetime
+
+
+def directory_of(target: Target) -> str:
+    """The target if it is a folder, else the folder containing it."""
+    return target.path if target.is_dir else os.path.dirname(target.path)
+
+
+def versions_in(snapshots: Iterable[Snapshot], relative: str, source: str) -> list[Version]:
+    """The target, at ``relative`` below the filesystem root, in each snapshot that has it."""
+    result = []
+    for snapshot in snapshots:
+        path = os.path.normpath(os.path.join(snapshot.path, relative))
+        try:
+            st = os.lstat(path)
+        except OSError:
+            continue
+        result.append(
+            Version(
+                time=snapshot.time,
+                uri=Path(path).as_uri(),
+                source=source,
+                identity=identity_of(st),
+                is_dir=stat.S_ISDIR(st.st_mode),
+            )
+        )
+    return result
 
 
 def ancestors(path: str) -> Iterator[str]:
