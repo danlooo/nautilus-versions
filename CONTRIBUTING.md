@@ -26,7 +26,7 @@ Tests use stdlib `unittest`. Any Python 3.11+ works; without `python3-nautilus`,
 
 [.github/workflows/ci.yml](.github/workflows/ci.yml) runs two kinds of job:
 - the tests on Python 3.11–3.13;
-- "Real btrfs" and "Real zfs", on the GitHub runner VM. There, [.github/scripts/](.github/scripts/) creates the filesystem, writes files and takes snapshots between changes, all as root. Then every test runs as the normal user, including [tests/test_live_fs.py](tests/test_live_fs.py).
+- "Real btrfs", "Real zfs" and "Real restic", on the GitHub runner VM. There, [.github/scripts/](.github/scripts/) creates the filesystem, writes files and takes snapshots between changes, as root (restic: backs up between changes and runs `restic mount`, as the runner user). Then every test runs as the normal user, including [tests/test_live_fs.py](tests/test_live_fs.py).
 
 The setup scripts need root and change the machine, so don't run them locally: push and watch the jobs instead. If you change the scenario, update the script and the live tests together.
 

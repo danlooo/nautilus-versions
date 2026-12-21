@@ -5,14 +5,23 @@ dependency is an error, not a skip, so CI cannot pass without testing.
 """
 
 import os
+import socket
+from datetime import datetime, timedelta, timezone
 
-FS = os.environ.get("NV_LIVE_FS", "")          # "btrfs" or "zfs"
-ROOT = os.environ.get("NV_LIVE_ROOT", "")      # btrfs: mount point; zfs: dataset mount point
+FS = os.environ.get("NV_LIVE_FS", "")          # "btrfs", "zfs" or "restic"
+ROOT = os.environ.get("NV_LIVE_ROOT", "")      # btrfs: mount point; zfs: dataset mount point; restic: data folder
 ZFS_DATASET = os.environ.get("NV_ZFS_DATASET", "")
 # "zeta=1766...,alpha=...,mid=...": creation times from zfs list, run as root
 ZFS_CREATION = dict(
     (name, int(seconds))
     for name, _, seconds in (item.partition("=") for item in os.environ.get("NV_ZFS_CREATION", "").split(",") if item)
+)
+
+RESTIC_MOUNT = os.environ.get("NV_RESTIC_MOUNT", "")
+# "s1=<microseconds since the epoch>,...": snapshot times by tag, from restic snapshots --json
+RESTIC_TIMES = dict(
+    (tag, datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(microseconds=int(us)))
+    for tag, _, us in (item.partition("=") for item in os.environ.get("NV_RESTIC_TIMES", "").split(",") if item)
 )
 
 
@@ -23,4 +32,8 @@ def data_dir() -> str:
 
 def snapshot_root() -> str:
     """The folder whose children are the snapshots of data_dir()."""
-    return os.path.join(ROOT, ".snapshots") if FS == "btrfs" else os.path.join(ROOT, ".zfs", "snapshot")
+    if FS == "btrfs":
+        return os.path.join(ROOT, ".snapshots")
+    if FS == "restic":
+        return os.path.join(RESTIC_MOUNT, "hosts", socket.gethostname())
+    return os.path.join(ROOT, ".zfs", "snapshot")

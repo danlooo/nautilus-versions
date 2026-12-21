@@ -6,6 +6,7 @@ from typing import Callable, Optional
 
 from .backends import Backend
 from .backends.btrfs import BtrfsBackend
+from .backends.restic import ResticBackend
 from .backends.zfs import ZfsBackend
 from .config import Config
 from .dedupe import distinct
@@ -16,6 +17,7 @@ from . import log
 FACTORIES: dict[str, Callable[[Config], Backend]] = {
     "btrfs": lambda c: BtrfsBackend(locations=c.locations, cache_seconds=c.cache_seconds),
     "zfs": lambda c: ZfsBackend(cache_seconds=c.cache_seconds),
+    "restic": lambda c: ResticBackend(host=c.restic_host, cache_seconds=c.cache_seconds),
 }
 
 
@@ -39,8 +41,11 @@ def lookup(backends: list[Backend], target: Target) -> Optional[list[Version]]:
     """Distinct versions, newest first.
 
     None if no backend applies (hide the menu); [] if one applies but found
-    nothing ("Versions: not available"). The first backend that applies answers."""
+    nothing ("Versions: not available"). Every backend that applies answers,
+    e.g. btrfs snapshots and a restic backup of the same file; identical copies
+    from different sources collapse like any others."""
+    found: Optional[list[Version]] = None
     for backend in backends:
         if backend.probe(target):
-            return distinct(backend.versions(target), target.identity)
-    return None
+            found = (found or []) + backend.versions(target)
+    return None if found is None else distinct(found, target.identity)

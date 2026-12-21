@@ -1,4 +1,4 @@
-"""Versions on a real btrfs or zfs filesystem, as a non-root user.
+"""Versions on a real btrfs or zfs filesystem or restic mount, as a non-root user.
 
 The scenario (see .github/scripts/setup-*.sh) in the data folder:
 
@@ -9,6 +9,7 @@ The scenario (see .github/scripts/setup-*.sh) in the data folder:
 
 btrfs adds an unrelated subvolume whose snapshot sits next to the others, and
 a snapper-style layout. zfs snapshot names sort differently from their order.
+restic snapshots are backups s1, s2, s3 (tags) in a mounted repository.
 """
 
 import os
@@ -39,6 +40,9 @@ class Scenario:
 
     NOTES_SNAPSHOTS: list[str] = []
 
+    def snapshot_names(self, versions):
+        return [snapshot_name(v) for v in versions]
+
     def path(self, name):
         return os.path.join(live.data_dir(), name)
 
@@ -48,7 +52,7 @@ class Scenario:
     def test_changed_file(self):
         versions = lookup(self.path("notes.txt"))
         self.assertEqual([content(actions.local_path(v)) for v in versions], ["v2", "v1"])
-        self.assertEqual([snapshot_name(v) for v in versions], self.NOTES_SNAPSHOTS)
+        self.assertEqual(self.snapshot_names(versions), self.NOTES_SNAPSHOTS)
         self.assertGreater(versions[0].time, versions[1].time)
         self.assertTrue(all(v.time.tzinfo is not None and not v.is_dir for v in versions))
 
@@ -115,3 +119,24 @@ class LiveZfsTest(Scenario, unittest.TestCase):
     def test_hidden_snapshot_folder(self):
         self.assertNotIn(".zfs", os.listdir(live.ROOT))  # snapdir=hidden, still reachable
         self.assertEqual(sorted(os.listdir(live.snapshot_root())), ["alpha", "mid", "zeta"])
+
+
+@unittest.skipUnless(live.FS == "restic", "no live restic mount (see .github/scripts/setup-restic.sh)")
+class LiveResticTest(Scenario, unittest.TestCase):
+    # Backups s1, s2 (unchanged), s3; folder names are times, so tags name them here.
+    NOTES_SNAPSHOTS = ["s3", "s1"]
+
+    def snapshot_names(self, versions):
+        tags = {when: tag for tag, when in live.RESTIC_TIMES.items()}
+        return [tags.get(v.time, str(v.time)) for v in versions]
+
+    def test_times_are_restic_snapshot_times(self):
+        self.assertEqual(set(live.RESTIC_TIMES), {"s1", "s2", "s3"})
+        versions = lookup(self.path("dir"))
+        self.assertEqual(sorted(v.time for v in versions), sorted(live.RESTIC_TIMES.values()))
+        self.assertTrue(all(v.source == "restic" for v in versions))
+
+    def test_found_in_mountinfo(self):
+        from nautilus_versions_lib.backends.restic import restic_mounts
+
+        self.assertEqual(restic_mounts(), [live.RESTIC_MOUNT])

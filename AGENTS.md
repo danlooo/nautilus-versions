@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Nautilus extension (Python, nautilus-python 4.0, Nautilus 43+) that lists earlier versions of a file from btrfs and zfs snapshots.
+Nautilus extension (Python, nautilus-python 4.0, Nautilus 43+) that lists earlier versions of a file from btrfs and zfs snapshots and mounted restic repositories.
 
 - [README.md](README.md) is the user documentation; [CONTRIBUTING.md](CONTRIBUTING.md) is for contributors.
 - [docs/design.md](docs/design.md) explains the design and the reasons behind it. Read it before changing behaviour.
@@ -18,8 +18,8 @@ NAUTILUS_VERSIONS_DEBUG=1 nautilus   # log every lookup with its duration
 - **Python for tests:** they don't need `gi`, so any Python 3.11+ works. They use stdlib `unittest`, because pytest is not installed. Keep them runnable without pytest.
 - **Restarting Nautilus:** `nautilus -q` closes all of the user's Nautilus windows. Ask before running it.
 - **Live filesystem tests** (`tests/test_live_fs.py`, live part of `tests/test_loader.py`) skip unless `.github/scripts/setup-*.sh` prepared a filesystem and set `NV_LIVE_*`.
-  - The scripts need root and create a pool or mount on the machine. They are meant for the CI VM: don't run them on a developer's machine.
-  - Test scenario changes there by pushing and watching the `Real btrfs` / `Real zfs` jobs.
+  - The scripts install packages and create a pool or mount on the machine (`setup-restic.sh` as the user, with sudo for apt). They are meant for the CI VM: don't run them on a developer's machine.
+  - Test scenario changes there by pushing and watching the `Real btrfs` / `Real zfs` / `Real restic` jobs.
   - If you change the scenario, change the script and `tests/test_live_fs.py` together.
 
 ## Layout
@@ -28,11 +28,11 @@ NAUTILUS_VERSIONS_DEBUG=1 nautilus   # log every lookup with its duration
 |---|---|
 | `nautilus_versions.py` | Loader. A thin `MenuProvider` that never raises |
 | `nautilus_versions_lib/model.py` | `Target`, `Version` |
-| `nautilus_versions_lib/registry.py` | `FACTORIES`; `lookup()` = first backend whose `probe` succeeds, then dedupe |
+| `nautilus_versions_lib/registry.py` | `FACTORIES`; `lookup()` = versions of every backend whose `probe` succeeds, merged, then dedupe |
 | `nautilus_versions_lib/i18n.py`, `labels.py`, `po/` | Our translations (`.po` read at runtime), Nautilus's date patterns, label formatting |
 | `nautilus_versions_lib/menu.py`, `actions.py` | Nautilus menu items; click actions through `org.freedesktop.FileManager1`, launching tools |
 | `nautilus_versions_lib/compare.py`, `picker.py` | Diff tools and the compare window's rows (no `gi`); the GTK 4 compare window |
-| `nautilus_versions_lib/backends/` | `btrfs.py`, `zfs.py`; `snapshot_dirs.py` (shared folder-snapshot helpers); `fs.py` (statfs, mountinfo) |
+| `nautilus_versions_lib/backends/` | `btrfs.py`, `zfs.py`, `restic.py` (a `restic mount`); `snapshot_dirs.py` (shared folder-snapshot helpers); `fs.py` (statfs, mountinfo) |
 | `tests/` | `unittest` modules; `registry` and `model` are covered through the backend tests; `menu.py` is covered by `test_loader.py`; `test_picker.py` needs a display and skips in CI |
 
 ## Rules
@@ -66,7 +66,7 @@ NAUTILUS_VERSIONS_DEBUG=1 nautilus   # log every lookup with its duration
    - If its versions are not readable paths, set `Version.materialize`.
 2. Register it in `registry.FACTORIES`. Add it to `config.DEFAULT_BACKENDS` only if it is safe and cheap on every machine.
 3. Take filesystem access as constructor parameters, as `BtrfsBackend(info=, stat=)` and `ZfsBackend(fs_type=, find_mount=, creation_times=)` do.
-4. Test it on a real temporary folder tree with those parameters faked; see `tests/test_btrfs.py` and `tests/test_zfs.py`. Add a live test only if it skips itself when the filesystem is missing.
+4. Test it on a real temporary folder tree with those parameters faked; see `tests/test_btrfs.py`, `tests/test_zfs.py` and `tests/test_restic.py`. Add a live test only if it skips itself when the filesystem is missing.
 5. Update `docs/design.md` ("How snapshots are found" and the backend's own section), the "Supported snapshots" paragraph in `README.md`, and `config.example.toml` if config changes.
 
 ## Before finishing a change
