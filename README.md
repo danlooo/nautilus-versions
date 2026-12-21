@@ -29,7 +29,7 @@ With a mounted restic or borg repository, a right-click can take up to a second 
 
 ## Configuration
 
-Optional: copy [config.example.toml](config.example.toml) to `~/.config/nautilus-versions/config.toml`. It can add snapshot locations, set the number of menu entries, the diff tool for comparing, when to ask before comparing or restoring many or big files, what a click on a version opens it with (Nautilus by default, `xdg-open` or any command), and whether Nautilus opens it in a new window (the default) or the current one. Restart Nautilus after changes.
+Optional: copy [config.example.toml](config.example.toml) to `~/.config/nautilus-versions/config.toml`. It can add snapshot locations, set the number of menu entries, the diff tool for comparing, when to ask before comparing or restoring many or big files, what a click on a version opens it with (Nautilus by default, `xdg-open` or any command), and whether Nautilus opens it in a new window (the default) or the current one. Restart Nautilus after changes with `nautilus -q`
 
 ## Contributing
 
