@@ -48,7 +48,7 @@ class ChoicesTest(unittest.TestCase):
             Version(NOW - timedelta(days=3), "file:///snap/1/a%20b.txt", "t", None),
             Version(NOW, "sftp://host/a", "t", None),  # not local: left out
         ]
-        result = choices("/home/a b.txt", versions, DateFormats(), now=NOW)
+        result = choices("/home/a b.txt", versions, DateFormats(), now=NOW, tz=NOW.tzinfo)
         self.assertEqual([c.label for c in result], ["Current version", "Today 11:00", "18 Dec 2026 12:00"])
         self.assertEqual([c.path for c in result], ["/home/a b.txt", "/snap/2/a b.txt", "/snap/1/a b.txt"])
 

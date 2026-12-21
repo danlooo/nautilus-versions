@@ -97,16 +97,16 @@ class LiveLoaderTest(LoaderTest):
 
     def test_versions_submenu(self):
         [(label, sensitive, entries)] = self.items(self.path("notes.txt"))
-        self.assertEqual((label, sensitive, len(entries)), ("Versions", True, 2))
-        self.assertTrue(all(LABEL.match(e) for e in entries), entries)
+        # Compare… is always there; without a diff tool its window says what to install
+        self.assertEqual((label, sensitive, len(entries), entries[-1]), ("Versions", True, 3, "Compare…"))
+        self.assertTrue(all(LABEL.match(e) for e in entries[:-1]), entries)
 
     def test_all_versions_entry(self):
         from nautilus_versions_lib import config
 
         self.ext.config = config.Config(max_menu_items=1)
         [(_, _, entries)] = self.items(self.path("notes.txt"))
-        self.assertEqual(len(entries), 2)
-        self.assertEqual(entries[1], "All versions…")
+        self.assertEqual(entries[1:], ["All versions…", "Compare…"])
 
     def test_not_available(self):
         expected = [("Versions: not available", False, None)]
@@ -115,7 +115,7 @@ class LiveLoaderTest(LoaderTest):
 
     def test_background_of_folder(self):
         [(label, _, entries)] = show(self.ext.get_background_items(FileInfo(self.path("dir"))))
-        self.assertEqual((label, len(entries)), ("Versions", 3))
+        self.assertEqual((label, len(entries), entries[-1]), ("Versions", 4, "Compare…"))
 
     def installed(self, *names):
         return mock.patch(
@@ -127,7 +127,7 @@ class LiveLoaderTest(LoaderTest):
         """The tool the compare window would open with, and whether it is for folders."""
         file = FileInfo(path)
         [item] = self.ext.get_background_items(file) if os.path.isdir(path) else self.ext.get_file_items([file])
-        [entry] = [i for i in item.get_menu().get_items() if i.props.label == "Compare…"]
+        [entry] = [i for i in item.props.menu.get_items() if i.props.label == "Compare…"]
         with mock.patch("nautilus_versions.picker.open_picker") as open_picker, \
                 mock.patch("nautilus_versions_lib.compare.git_preference", return_value=""):
             entry.activate()

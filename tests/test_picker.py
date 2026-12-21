@@ -10,9 +10,11 @@ try:
     import gi
 
     gi.require_version("Gtk", "4.0")
-    from gi.repository import Gtk
+    from gi.repository import Gdk, Gtk
 
-    DISPLAY = Gtk.init_check()
+    # Gtk.init_check() alone is not enough: PyGObject already called it on
+    # import, and GTK 4 answers True to a second call even without a display.
+    DISPLAY = Gtk.init_check() and Gdk.Display.get_default() is not None
 except (ImportError, ValueError):
     DISPLAY = False
 

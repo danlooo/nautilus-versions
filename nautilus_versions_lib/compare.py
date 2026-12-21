@@ -161,14 +161,17 @@ def choices(
     versions: list[Version],
     formats: DateFormats = DateFormats(),
     now: Optional[datetime] = None,
+    tz=None,
 ) -> list[Choice]:
-    """The current file first, then the versions as given (newest first)."""
+    """The current file first, then the versions as given (newest first).
+
+    ``tz`` is for tests; labels use local time by default, like the menu."""
     now = now or datetime.now().astimezone()
     result = [Choice(_("Current version"), target_path, now)]
     for version in versions:
         path = local_path(version)
         if path is not None:
-            result.append(Choice(format_label(version.time, now, formats=formats), path, version.time))
+            result.append(Choice(format_label(version.time, now, tz, formats), path, version.time))
     return result
 
 
