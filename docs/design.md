@@ -18,7 +18,9 @@ Right-click a file or folder in Nautilus (43+) and open an earlier version of it
 ## User experience
 
 ```
-Versions  ▸  git commits            (heading, disabled; always shown, also for a single group)
+Versions  ▸  Compare…
+             All versions…          (only if a group has more than max_menu_items, default 15)
+             git commits            (heading, disabled; always shown, also for a single group)
              Today 9:52
              18 Dec 2026 11:00
              btrfs snapshots
@@ -26,8 +28,6 @@ Versions  ▸  git commits            (heading, disabled; always shown, also for
              20 Jul 2023 14:00
              restic backups
              15 Dec 2026 02:00
-             All versions…          (only if a group has more than max_menu_items, default 15)
-             Compare…
 ```
 
 - **Groups:** one per backend, with a heading that names it: "git commits", "btrfs snapshots", "zfs snapshots", "restic backups", in the order of `backends` in the config. Each shows up to `max_menu_items` versions. The Nautilus 4 extension API has no separators, so a group starts with a disabled heading, always, also when only one backend has versions. The Compare window uses the same groups and headings.
@@ -181,6 +181,7 @@ Menu texts and labels follow the user's locale. Everything lives in this repo; t
 | Verify btrfs snapshots by `parent_uuid` | Generic layouts can be guessed safely, and foreign subvolumes are never shown. |
 | Dedupe by size and mtime | No file content is read, so the menu stays fast. Edge case: content changed with the mtime restored to its old value counts as identical. |
 | Flat menu, no per-version actions | Keeps the menu fast and simple. Actions such as restore belong to the snapshot window instead (see below). |
+| Actions first, no separator line | At the bottom, "All versions…" and "Compare…" would read like more versions of the last group. Nautilus draws its grey section lines only for its own entries: the extension API has no separator or section (a `Nautilus.MenuItem` has only name, label, tip, icon, sensitive, priority and menu, and Nautilus turns extension items into a flat menu). A disabled item drawn with box-drawing characters was tried and dropped (a full row high, not like Nautilus's lines). With the actions on top, the first group's heading separates them from the versions. |
 | Groups with disabled headings, not one merged list | git commits, snapshots and backups answer different questions (what was committed, what was on disk, what was backed up). The API has no separators or sections; disabled items are the only way to label parts of a submenu. The heading is shown also for a single group (the maintainer's decision): the user always sees where the versions come from, e.g. git commits rather than snapshots, at the cost of one line. |
 | Headings name the backend ("btrfs snapshots", "restic backups"), not a category ("Snapshots", "Backups") | The user sees exactly where a version comes from, which matters when the same file is in several sources, and when choosing which source to trust or restore from. One group per backend also keeps the code simple: a backend declares its `title`, and no category mapping is needed. btrfs and zfs never apply to the same file, so nothing is split that belonged together. |
 | git in the menu, not in a separate "Git history…" window | Nautilus builds the submenu at right-click and offers no "submenu opened" hook, so it can't be filled lazily. Measured git cost (5–10 ms) is small enough to pay on right-click, with a 1 s limit and a cache. |

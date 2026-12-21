@@ -122,8 +122,8 @@ class LoaderTest(unittest.TestCase):
 
         self.assertEqual(
             [(i.props.label, i.props.sensitive) for i in submenu.get_items()],
-            [("git commits", False), (label(0, 0), True), ("btrfs snapshots", False),
-             (label(1, 0), True), ("All versions…", True)],
+            [("All versions…", True), ("git commits", False), (label(0, 0), True), ("btrfs snapshots", False),
+             (label(1, 0), True)],
         )
         # one group: still with its heading
         single = menu.build(target, groups[1:], max_items=5, now=now).props.menu
@@ -157,9 +157,9 @@ class LoaderTest(unittest.TestCase):
             f.write("being edited")
         with mock.patch.dict(os.environ, {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}):
             [(label, sensitive, entries)] = self.items(notes)
-        self.assertEqual((label, sensitive, entries[0], len(entries), entries[-1]),
-                         ("Versions", True, "git commits", 4, "Compare…"))
-        self.assertTrue(all(LABEL.match(e) for e in entries[1:-1]), entries)
+        self.assertEqual((label, sensitive, entries[:2], len(entries)),
+                         ("Versions", True, ["Compare…", "git commits"], 4))
+        self.assertTrue(all(LABEL.match(e) for e in entries[2:]), entries)
         self.assertFalse(os.path.exists(os.path.join(self.tmp.name, "nautilus-versions", "git")))  # nothing written
 
 
@@ -172,9 +172,9 @@ class LiveLoaderTest(LoaderTest):
         [(label, sensitive, entries)] = self.items(self.path("notes.txt"))
         # a heading even for one source; Compare… is always there (without a diff
         # tool its window says what to install)
-        self.assertEqual((label, sensitive, entries[0], len(entries), entries[-1]),
-                         ("Versions", True, self.heading(), 4, "Compare…"))
-        self.assertTrue(all(LABEL.match(e) for e in entries[1:-1]), entries)
+        self.assertEqual((label, sensitive, entries[:2], len(entries)),
+                         ("Versions", True, ["Compare…", self.heading()], 4))
+        self.assertTrue(all(LABEL.match(e) for e in entries[2:]), entries)
 
     def heading(self):
         return {"btrfs": "btrfs snapshots", "zfs": "zfs snapshots", "restic": "restic backups",
@@ -185,8 +185,8 @@ class LiveLoaderTest(LoaderTest):
 
         self.ext.config = config.Config(max_menu_items=1)
         [(_, _, entries)] = self.items(self.path("notes.txt"))
-        self.assertEqual(entries[0], self.heading())
-        self.assertEqual(entries[2:], ["All versions…", "Compare…"])
+        self.assertEqual(entries[:3], ["Compare…", "All versions…", self.heading()])
+        self.assertEqual(len(entries), 4)
 
     def test_not_available(self):
         expected = [("Versions: not available", False, None)]
@@ -199,7 +199,7 @@ class LiveLoaderTest(LoaderTest):
             self.assertNotIn("git commits", [e for _, _, entries in items for e in entries or []])
             return
         [(label, _, entries)] = show(self.ext.get_background_items(FileInfo(self.path("dir"))))
-        self.assertEqual((label, entries[0], len(entries), entries[-1]), ("Versions", self.heading(), 5, "Compare…"))
+        self.assertEqual((label, entries[:2], len(entries)), ("Versions", ["Compare…", self.heading()], 5))
 
     def installed(self, *names):
         return mock.patch(

@@ -46,6 +46,19 @@ def build(
     submenu = Nautilus.Menu()
     top.set_submenu(submenu)
 
+    # Actions first: the extension API has no separators, so the first group's
+    # heading is what sets them apart from the versions.
+    if on_compare is not None:
+        item = _item("Compare", _("Compare…"))
+        item.connect("activate", lambda _item: on_compare())
+        submenu.append_item(item)
+
+    if any(len(group.versions) > max_items for group in groups):
+        everything = [v for group in groups for v in group.versions]
+        item = _item("All", _("All versions…"))
+        item.connect("activate", lambda _item: actions.show_all(target.path, everything))
+        submenu.append_item(item)
+
     now = now or datetime.now().astimezone()
     index = 0
     for number, group in enumerate(groups):
@@ -57,15 +70,5 @@ def build(
             submenu.append_item(item)
             index += 1
 
-    if any(len(group.versions) > max_items for group in groups):
-        everything = [v for group in groups for v in group.versions]
-        item = _item("All", _("All versions…"))
-        item.connect("activate", lambda _item: actions.show_all(target.path, everything))
-        submenu.append_item(item)
-
-    if on_compare is not None:
-        item = _item("Compare", _("Compare…"))
-        item.connect("activate", lambda _item: on_compare())
-        submenu.append_item(item)
 
     return top
