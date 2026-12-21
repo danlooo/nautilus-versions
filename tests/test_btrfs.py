@@ -171,6 +171,47 @@ class SubvolInfoTest(unittest.TestCase):
         self.assertIsNone(SubvolInfo.unpack(bytearray(504)).parent_uuid)
 
 
+class InsideSnapshotTest(BtrfsTest):
+    """A file inside a snapshot: the same file in the other snapshots of the same subvolume."""
+
+    def inside(self, snapshot):
+        return os.path.join(self.vol, ".snapshots", snapshot, "dir/file.txt")
+
+    def test_other_snapshots_without_itself(self):
+        versions = registry.lookup([self.backend], Target.from_path(self.inside("s1")))
+        # s1 ("old") is the target; s2 equals the live file and is listed (it differs from s1);
+        # s3 and snapA from the user location; "other" has a foreign parent; s4 lacks the file.
+        self.assertEqual(self.names(versions), [
+            "vol/.snapshots/s2/dir/file.txt",
+            "vol/.snapshots/s3/dir/file.txt",
+            "elsewhere/snapA/dir/file.txt",
+        ])
+
+    def test_identical_to_the_right_clicked_copy_are_dropped(self):
+        s3 = self.inside("s3")
+        with open(self.inside("s1")) as f, open(s3, "w") as g:
+            g.write(f.read())
+        st = os.stat(self.inside("s1"))
+        os.utime(s3, ns=(st.st_atime_ns, st.st_mtime_ns))
+        names = self.names(registry.lookup([self.backend], Target.from_path(self.inside("s1"))))
+        self.assertNotIn("vol/.snapshots/s3/dir/file.txt", names)
+
+    def test_original_gone(self):
+        # the live subvolume was deleted: the snapshots still find each other
+        del self.fake.subvolumes[self.vol]
+        names = self.names(registry.lookup([self.backend], Target.from_path(self.inside("s1"))))
+        self.assertIn("vol/.snapshots/s2/dir/file.txt", names)
+
+    def test_writable_snapshot_counts_as_live(self):
+        snap = os.path.join(self.vol, ".snapshots/s1")
+        self.fake.writable.add(snap)
+        self.assertEqual(registry.lookup([self.backend], Target.from_path(self.inside("s1"))), [])
+
+    def test_snapshot_time(self):
+        self.assertEqual(self.backend.snapshot_time(os.path.dirname(self.inside("s3"))), t(9))
+        self.assertIsNone(self.backend.snapshot_time(os.path.join(self.vol, "dir")))
+
+
 class OriginalTest(BtrfsTest):
     """Restore: from a folder inside a snapshot back to the live subvolume."""
 

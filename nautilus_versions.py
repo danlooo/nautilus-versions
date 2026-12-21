@@ -5,6 +5,7 @@ folder on sys.path, so the package next to it can be imported.
 """
 
 import time
+from datetime import datetime
 
 import gi
 
@@ -13,6 +14,8 @@ from gi.repository import Gio, GLib, GObject, Nautilus  # noqa: E402
 
 from nautilus_versions_lib import actions, compare, config, i18n, log, measure, menu, registry  # noqa: E402
 from nautilus_versions_lib.backends import fs  # noqa: E402
+from nautilus_versions_lib.backends.snapshot_dirs import directory_of  # noqa: E402
+from nautilus_versions_lib.labels import format_label  # noqa: E402
 from nautilus_versions_lib.model import Target  # noqa: E402
 
 try:  # the compare window needs the GTK 4 typelib (gir1.2-gtk-4.0)
@@ -40,7 +43,7 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
         self.interface = _interface_settings()
         actions.cleanup_old_folders()
 
-    def _compare_action(self, target, groups, formats):
+    def _compare_action(self, target, groups, formats, current_label=None):
         """Opens the compare window, or None without GTK 4 or versions.
 
         The diff tool is looked up on click, not on right-click: the menu stays
@@ -53,7 +56,8 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
             preferred = self.config.compare_tool or compare.git_preference()
             tool = compare.find_tool(target.is_dir, preferred)
             picker.open_picker(
-                target.path, compare.choices(target.path, groups, formats), tool, target.is_dir,
+                target.path, compare.choices(target.path, groups, formats, current_label=current_label),
+                tool, target.is_dir,
                 warn_bytes=int(self.config.compare_warn_mb * 1_000_000),
                 warn_files=self.config.compare_warn_files,
             )
@@ -93,27 +97,25 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
     def get_file_items(self, files):
         if not files:
             return []
-        restore = self._restore(files)
-        if restore:  # inside a snapshot or backup: Versions ▸ Restore
-            return restore
-        if len(files) > 1:
-            return self._unavailable(files[0])
-        return self._items(files[0], menu.SELECTION)
+        restore_now = self._restore(files)
+        if len(files) > 1:  # inside a snapshot or backup: Versions ▸ Restore
+            return [menu.restore(restore_now)] if restore_now else self._unavailable(files[0])
+        return self._items(files[0], menu.SELECTION, restore_now)
 
     def _restore(self, files):
-        """"Versions ▸ Restore" if every selected item is inside a snapshot or backup."""
+        """Restores the selected items at once, if every one is inside a snapshot or backup; else None."""
         try:
             paths = []
             for file_info in files:
                 path = file_info.get_location().get_path() if file_info.get_uri_scheme() == "file" else None
                 if not path:
-                    return []
+                    return None
                 paths.append(path)
             items = registry.restorables(self.backends, paths)
-            return [menu.restore(lambda: self._restore_now(items))] if items else []
+            return (lambda: self._restore_now(items)) if items else None
         except Exception:  # never break Nautilus's context menu
             log.exception("failed to check for restore")
-            return []
+            return None
 
     def get_background_items(self, folder):
         return self._items(folder, menu.BACKGROUND)
@@ -149,7 +151,8 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
             log.exception("failed to probe %s", file_info.get_uri())
             return []
 
-    def _items(self, file_info, scope):
+    def _items(self, file_info, scope, restore_now=None):
+        """The Versions menu. ``restore_now``: the target is inside a snapshot and can be restored."""
         try:
             start = time.perf_counter()
             target = self._target(file_info)
@@ -164,12 +167,19 @@ class NautilusVersionsExtension(GObject.GObject, Nautilus.MenuProvider):
                 (time.perf_counter() - start) * 1e3,
             )
             if groups is None:
+                if restore_now:
+                    return [menu.restore(restore_now, scope)]
                 return [menu.unavailable(scope)] if self._remote(file_info, target) else []
             formats = self._date_formats()
+            # Inside a snapshot the target is a version itself: Compare lists it by
+            # its snapshot's time, and "Restore…" (into the read-only snapshot) is not offered.
+            taken = registry.snapshot_time(self.backends, directory_of(target)) if groups else None
+            here = format_label(taken, datetime.now().astimezone(), formats=formats) if taken else None
             return [menu.build(
                 target, groups, self.config.max_menu_items, formats,
-                on_compare=self._compare_action(target, groups, formats),
-                on_restore=self._restore_action(target, groups, formats),
+                on_compare=self._compare_action(target, groups, formats, here),
+                on_restore=None if taken or restore_now else self._restore_action(target, groups, formats),
+                on_restore_now=restore_now,
                 new_window=self.config.open_in_new_window,
                 open_with=self.config.open_with,
                 scope=scope,

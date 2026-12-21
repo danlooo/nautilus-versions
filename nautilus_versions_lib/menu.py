@@ -58,6 +58,7 @@ def build(
     new_window: bool = True,
     open_with: str = "nautilus",
     scope: str = SELECTION,
+    on_restore_now: Optional[Callable[[], None]] = None,
 ) -> Nautilus.MenuItem:
     """"Versions ▸" with the newest ``max_items`` versions of each group.
 
@@ -65,7 +66,7 @@ def build(
     disabled heading naming the backend, also when there is only one ("git commits",
     "btrfs snapshots", "zfs snapshots", "restic backups")."""
     if not groups:
-        return unavailable()
+        return restore(on_restore_now, scope) if on_restore_now else unavailable(scope)
 
     top = _item(scope, "Versions", _("Versions"))
     submenu = Nautilus.Menu()
@@ -81,6 +82,11 @@ def build(
     if on_restore is not None:
         item = _item(scope, "RestoreVersion", _("Restore…"))
         item.connect("activate", lambda _item: on_restore())
+        submenu.append_item(item)
+
+    if on_restore_now is not None:  # the target is itself a version, inside a snapshot
+        item = _item(scope, "Restore", _("Restore"), tip=_("Copy back to where it came from, without replacing anything"))
+        item.connect("activate", lambda _item: on_restore_now())
         submenu.append_item(item)
 
     if any(len(group.versions) > max_items for group in groups):

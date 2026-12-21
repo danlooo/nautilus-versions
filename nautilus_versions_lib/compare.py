@@ -156,6 +156,7 @@ def choices(
     now: Optional[datetime] = None,
     tz=None,
     current: bool = True,
+    current_label: Optional[str] = None,
 ) -> list[Choice]:
     """The current file first (unless ``current`` is False), then each group's
     versions as given (newest first).
@@ -163,7 +164,8 @@ def choices(
     Nothing is written here: git versions get their file only when picked.
     ``tz`` is for tests; labels use local time by default, like the menu."""
     now = now or datetime.now().astimezone()
-    result = [Choice(_("Current version"), target_path, now)] if current else []
+    label = current_label or _("Current version")
+    result = [Choice(label, target_path, now)] if current else []
     for group in groups:
         for version in group.versions:
             label = format_label(version.time, now, tz, formats)

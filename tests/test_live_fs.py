@@ -112,6 +112,17 @@ class LiveBtrfsTest(Scenario, unittest.TestCase):
         names = [snapshot_name(v) for v in lookup(self.path("notes.txt"))]
         self.assertNotIn("other.1", names)  # ... and verification by parent_uuid avoids it
 
+    def test_versions_inside_a_snapshot(self):
+        # data.3 holds v2: the other snapshots, data.1 and data.2 (both v1, the oldest kept);
+        # not data.3 itself, not the live file, not the unrelated other.1
+        inside = os.path.join(live.snapshot_root(), "data.3", "notes.txt")
+        versions = lookup(inside)
+        self.assertEqual([snapshot_name(v) for v in versions], ["data.1"])
+        self.assertEqual(content(actions.local_path(versions[0])), "v1")
+        # data.1 (v1): data.2 is the same, data.3 (v2) differs
+        versions = lookup(os.path.join(live.snapshot_root(), "data.1", "notes.txt"))
+        self.assertEqual([snapshot_name(v) for v in versions], ["data.3"])
+
     def test_snapper_layout(self):
         versions = lookup(os.path.join(live.ROOT, "home", "notes.txt"))
         self.assertEqual([content(actions.local_path(v)) for v in versions], ["h1"])

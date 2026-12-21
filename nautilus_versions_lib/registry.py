@@ -77,6 +77,21 @@ def lookup(backends: list[Backend], target: Target) -> Optional[list[Version]]:
     return None if groups is None else [v for g in groups for v in g.versions]
 
 
+def snapshot_time(backends: list[Backend], directory: str):
+    """When the snapshot holding ``directory`` was taken, if a backend knows (btrfs); else None."""
+    for backend in backends:
+        when = getattr(backend, "snapshot_time", None)
+        if when is None:
+            continue
+        try:
+            found = when(directory)
+        except OSError:
+            continue
+        if found is not None:
+            return found
+    return None
+
+
 def restorables(backends: list[Backend], paths: Iterable[str], runtime_root: Optional[str] = None) -> Optional[list[Restorable]]:
     """Where each path, inside a snapshot or backup, came from; None unless every one has an origin.
 

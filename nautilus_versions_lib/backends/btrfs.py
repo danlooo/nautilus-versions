@@ -135,13 +135,15 @@ class BtrfsBackend:
                 return current
             current = parent
 
-    def snapshots_of(self, root: str, uuid: UUID) -> list[Snapshot]:
-        """Snapshots of the subvolume at ``root``, cached per uuid."""
-        return self._snapshots.get_or_compute(uuid, lambda: self._scan(root, uuid))
+    def snapshots_of(self, root: str, uuid: UUID, *more_roots: str) -> list[Snapshot]:
+        """Snapshots of the subvolume with ``uuid``, found from ``root`` (and ``more_roots``), cached per uuid."""
+        return self._snapshots.get_or_compute(uuid, lambda: self._scan((root, *more_roots), uuid))
 
-    def _scan(self, root: str, uuid: UUID) -> list[Snapshot]:
+    def _scan(self, roots: tuple[str, ...], uuid: UUID) -> list[Snapshot]:
         found = []
-        for path in candidates(ancestors(root), self.layouts, self.locations):
+        root = roots[0]
+        folders = [folder for r in roots for folder in ancestors(r)]
+        for path in candidates(folders, self.layouts, self.locations):
             try:
                 if self._stat(path).st_ino != SUBVOL_ROOT_INODE:
                     continue
@@ -158,9 +160,29 @@ class BtrfsBackend:
         if self._stat(root).st_ino != SUBVOL_ROOT_INODE:
             log.debug("btrfs: %s is not a subvolume root, giving up", root)
             return []
-        snapshots = self.snapshots_of(root, self._info(root).uuid)
+        info = self._info(root)
         relative = os.path.relpath(target.path, root)
-        return versions_in(snapshots, relative, self.name)
+        if info.is_snapshot:
+            return versions_in(self.siblings(root, info), relative, self.name)
+        return versions_in(self.snapshots_of(root, info.uuid), relative, self.name)
+
+    def siblings(self, root: str, info: SubvolInfo) -> list[Snapshot]:
+        """The other snapshots of the subvolume that the snapshot at ``root`` was taken of.
+
+        They share its parent_uuid. Looked for from the original subvolume, if
+        found (so the list is the one a right-click there gets, from the same
+        cache), and from the snapshot itself, so they are found also when the
+        original is gone or not mounted."""
+        original = self._originals.get_or_compute(info.parent_uuid, lambda: self._find(info.parent_uuid, root))
+        roots = (original, root) if original else (root,)
+        here = os.path.realpath(root)
+        return [s for s in self.snapshots_of(roots[0], info.parent_uuid, *roots[1:])
+                if os.path.realpath(s.path) != here]
+
+    def snapshot_time(self, directory: str) -> Optional[datetime]:
+        """When the read-only snapshot holding ``directory`` was taken; None outside one."""
+        info = self._info(directory)
+        return info.otime if info.is_snapshot else None
 
     # --- restore: from a snapshot back to the live subvolume
 

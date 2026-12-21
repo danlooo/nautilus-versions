@@ -23,7 +23,7 @@ make install
 nautilus -q
 ```
 Now open Nautilus, right-click a file or the empty space inside a directory, and select `Versions`.
-To get an earlier version back, select `Versions ▸ Restore…` and pick it, or right-click it inside a snapshot (e.g. a deleted file) and select `Versions ▸ Restore`. It is copied next to the current file, named with its date, or under its old name if that is free. Nothing is replaced.
+To get an earlier version back, select `Versions ▸ Restore…` and pick it, or right-click it inside a snapshot (e.g. a deleted file) and select `Versions ▸ Restore`. Inside a btrfs snapshot, `Versions` also lists the other snapshots. It is copied next to the current file, named with its date, or under its old name if that is free. Nothing is replaced.
 
 With a mounted restic or borg repository, a right-click can take up to a second while the tool loads its data. After that second, the menu shows the newest backups found so far.
 

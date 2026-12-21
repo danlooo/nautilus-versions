@@ -267,6 +267,21 @@ class LiveLoaderTest(LoaderTest):
         self.assertEqual(entries[:4], ["Compare…", "Restore…", "All versions…", self.heading()])
         self.assertEqual(len(entries), 5)
 
+    def test_inside_a_snapshot(self):
+        if live.FS != "btrfs":
+            self.skipTest("versions inside snapshots: btrfs only")
+        inside = os.path.join(live.snapshot_root(), "data.3", "notes.txt")
+        [(label, _, entries)] = self.items(inside)
+        self.assertEqual((label, entries[:3], len(entries)), ("Versions", ["Compare…", "Restore", "btrfs snapshots"], 4))
+        with mock.patch("nautilus_versions.picker.open_picker") as open_picker, \
+                mock.patch("nautilus_versions_lib.compare.git_preference", return_value=""):
+            [item] = self.ext.get_file_items([FileInfo(inside)])
+            item.props.menu.get_items()[0].activate()
+        choices = open_picker.call_args.args[1]
+        # the right-clicked copy first, by its snapshot's time, not as "Current version"
+        self.assertEqual(choices[0].path, inside)
+        self.assertTrue(LABEL.match(choices[0].label), choices[0].label)
+
     def test_not_available(self):
         expected = [("Versions: not available", False, None)]
         self.assertEqual(self.items(self.path("stable.txt")), expected)

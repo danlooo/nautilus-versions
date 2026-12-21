@@ -1,6 +1,6 @@
 # nautilus-versions: design
 
-Status: git, btrfs, zfs, restic and borg (mounted), compare and translations implemented; versions of files inside btrfs snapshots are planned (see Planned). Background: [nautilus-btrbk#2](https://github.com/danlooo/nautilus-btrbk/issues/2).
+Status: git, btrfs, zfs, restic and borg (mounted), versions inside btrfs snapshots, compare, restore and translations implemented. Background: [nautilus-btrbk#2](https://github.com/danlooo/nautilus-btrbk/issues/2).
 
 ## Goal
 
@@ -31,10 +31,14 @@ Versions  ▸  Compare…
              15 Dec 2026 02:00
 ```
 
-Inside a snapshot or backup (a version opened from this menu, or one found by browsing):
+Inside a snapshot or backup (a version opened from this menu, or one found by browsing); the other snapshots only on btrfs (see "Versions inside a btrfs snapshot"):
 
 ```
-Versions  ▸  Restore
+Versions  ▸  Compare…               (the right-clicked copy is listed by its snapshot's time)
+             Restore
+             btrfs snapshots
+             Today 16:07            (the other snapshots, not this one and not the live file)
+             Yesterday 18:00
 ```
 
 - **Groups:** one per backend, with a heading that names it: "git commits", "btrfs snapshots", "zfs snapshots", "restic backups", "borg backups", in the order of `backends` in the config. Each shows up to `max_menu_items` versions. The Nautilus 4 extension API has no separators, so a group starts with a disabled heading, always, also when only one backend has versions. The Compare window uses the same groups and headings.
@@ -67,7 +71,7 @@ Versions  ▸  Restore
   - `$XDG_RUNTIME_DIR` itself is emptied at logout.
 - **Restore** is always an entry of the Versions submenu, so it reads as restoring a version (the maintainer's decision). Nothing is ever replaced; see Restore below.
   - **"Restore…"** on a live file or folder opens a window like Compare's, listing the versions under their group headings with one to pick (the newest preselected). Its "Restore" button copies the picked one next to the current one and closes the window. Without the GTK 4 typelib the entry is hidden.
-  - **"Restore"** on items *inside* a snapshot or backup copies them back at once: also several selected items, and items in the "All versions…" folder, whose links are followed. This also brings back deleted files, which have no live item to right-click. There the Versions submenu holds only this entry.
+  - **"Restore"** on items *inside* a snapshot or backup copies them back at once: also several selected items, and items in the "All versions…" folder, whose links are followed. This also brings back deleted files, which have no live item to right-click. With several items, or no other version, the Versions submenu holds only this entry. "Restore…" is not offered there: it would restore into the read-only snapshot.
 - **Labels** use the time the snapshot was created, never the folder name. They are shown in local time with the daylight-saving rule of each date, in Nautilus's own date format and language (see Translations), so they match the Modified column. Older dates also show the time, which the Modified column leaves out, because a day can hold several snapshots.
 
 ## Architecture
@@ -241,24 +245,23 @@ Menu texts and labels follow the user's locale. Everything lives in this repo; t
 | Translations live in the repo, machine-translated, no translation service | Three short strings don't justify a service. Dates come translated from Nautilus anyway. |
 | With several files selected, show "Versions: not available" only if a backend applies to the first file | Matches the single-file case: where one file gets no entry (USB stick, Trash, sftp, search results), two files get none either. Elsewhere a disabled entry would only add clutter. Only the first file is checked, so a mixed selection whose first file is on an unsupported filesystem shows nothing. That case is rare. |
 
-## Planned
+## Versions inside a btrfs snapshot
 
-### Versions of a file inside a btrfs snapshot
-
-Right-clicking a file inside snapshot `X` lists the same file in the other snapshots of the same subvolume.
+Right-clicking a file or folder inside snapshot `X` (or empty space in a folder there) lists the same item in the other snapshots of the same subvolume (`BtrfsBackend.siblings`).
 
 - **Detecting a snapshot:** `X` counts as a snapshot if its subvolume is read-only and has a `parent_uuid`. Both are in `GET_SUBVOL_INFO`: read-only is bit 0 of its `flags` (`BTRFS_ROOT_SUBVOL_RDONLY`, checked on btrbk snapshots). It is not `BTRFS_SUBVOL_RDONLY` (bit 1), which belongs to other ioctls. The read-only check matters: after a snapper rollback the live `/` is itself a snapshot with a `parent_uuid`, but it is writable and must keep listing its own snapshots. btrbk and snapper make read-only snapshots. Timeshift's are writable and would be treated as live subvolumes.
-- **Finding the siblings:** use the existing scan with `X.parent_uuid` as the key, starting from the ancestors of `X`. For `/.snapshots/root.X` the ancestor `/` yields `/.snapshots/*`. Remove `X` itself from the result. The cache key is already the uuid, so siblings share the cache entry with a lookup from the live subvolume.
+- **Finding the siblings:** the existing scan with `X.parent_uuid` as the key, starting from the ancestors of the original subvolume (found as for Restore) and of `X`. For `/.snapshots/root.X` the ancestor `/` yields `/.snapshots/*`. `X` itself is removed from the result. The cache key is the uuid, so siblings share the cache entry with a lookup from the live subvolume.
 - **Missing original:** this works even if the original subvolume is not mounted or no longer exists, because only the snapshots' `parent_uuid` is compared.
-- **No "Current version" entry:** the menu lists only the other snapshots, not the live original. Decided to keep the menu limited to earlier versions.
-- **Dedupe:** against the right-clicked file, as usual.
-- **Reuse:** `BtrfsBackend.original_of` (Restore) already finds the original subvolume and checks the read-only flag.
-- **zfs** can do the same later: inside `.zfs/snapshot/<name>` the dataset name contains `@`, and the siblings are the other folders in `.zfs/snapshot/`.
+- **No "Current version" entry:** the menu lists only the other snapshots, not the live original (the maintainer's decision, to keep the menu to versions). Restore copies this one back next to the live file.
+- **Dedupe:** against the right-clicked file, as usual: snapshots holding the same copy are dropped.
+- **Compare:** the window lists the right-clicked copy first, labelled with its snapshot's time (`snapshot_time`) instead of "Current version", and preselects it with the newest other snapshot.
+- **Cost:** one ioctl tells a snapshot from a live subvolume; the scan is cached as for live files (0.3 ms warm here).
 
 ## Extension points
 
 | Feature | Where it goes |
 |---|---|
+| Versions inside zfs, restic, borg snapshots | As for btrfs: inside `.zfs/snapshot/<name>` the siblings are the other folders in `.zfs/snapshot/`; in a restic or borg mount the other snapshot folders. A backend gets `snapshot_time` and lists the siblings in `versions`. |
 | sftp | A backend whose `probe` accepts `sftp://` targets and whose `versions` return `sftp://` URIs found over ssh. `Target` would need a URI variant, because it is path-only today. |
 
 ## Testing
