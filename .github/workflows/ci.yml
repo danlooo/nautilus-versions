@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Unit tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      # No gi here: the Nautilus loader tests skip; everything else must pass.
+      - run: make test PYTHON=python TESTFLAGS=-v
+
+  filesystem:
+    # The runner is a VM with passwordless sudo: create a real filesystem in an
+    # image file, write files, take snapshots between changes (as root), then
+    # run all tests as the normal runner user, proving no root is needed.
+    name: Real ${{ matrix.fs }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        fs: [btrfs, zfs]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Nautilus Python bindings
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-nautilus
+      - name: Create ${{ matrix.fs }} with files and snapshots (as root)
+        run: sudo bash .github/scripts/setup-${{ matrix.fs }}.sh "$(id -un)" >> "$GITHUB_ENV"
+      - name: Run all tests (as non-root user)
+        run: make test PYTHON=/usr/bin/python3 TESTFLAGS=-v

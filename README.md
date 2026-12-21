@@ -57,6 +57,8 @@ make test                               # unittest with /usr/bin/python3, no Nau
 NAUTILUS_VERSIONS_DEBUG=1 nautilus      # log lookups and timings
 ```
 
+CI runs the tests on Python 3.11–3.13 and, inside the GitHub runner VM, on real btrfs and zfs filesystems with snapshots taken between file changes. The tests run as a normal user, without root.
+
 Code layout:
 
 - `nautilus_versions.py`: the Nautilus loader.

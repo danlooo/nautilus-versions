@@ -149,8 +149,27 @@ Right-clicking a file inside snapshot `X` lists the same file in the other snaps
 
 - `make test` runs `unittest` with `/usr/bin/python3`.
 - Backends are tested on real folder trees with faked filesystem calls: `subvol_info`, `stat`, `fs_type`, `find_mount` and `creation_times` are constructor parameters.
+- `tests/test_loader.py` drives the real `NautilusVersionsExtension` with the Nautilus 4.0 bindings, when `python3-nautilus` is installed.
 - A live test runs the real btrfs ioctl when `/` has readable snapshots.
-- zfs has only been tested with fakes so far, because no zfs pool was available.
+- **CI on real filesystems** (`.github/workflows/ci.yml`). A GitHub Ubuntu runner is a VM with passwordless `sudo`, so no nested VM is needed. Per filesystem, `.github/scripts/setup-{btrfs,zfs}.sh` runs as root:
+  1. Create the filesystem in an image file.
+  2. Write files, and take snapshots between changes:
+     - `notes.txt` v1 → snapshot → snapshot (unchanged) → v2 → snapshot → v3.
+     - `stable.txt` never changes.
+     - `dir/` is in every snapshot.
+     - `new.txt` is created after the last snapshot.
+  3. Add per-filesystem traps:
+     - btrfs: an unrelated subvolume's snapshot in the same folder, and a snapper layout.
+     - zfs: snapshot names that sort differently from their creation order.
+
+  Then all tests run as the normal `runner` user. `tests/test_live_fs.py` and the live part of `tests/test_loader.py` check:
+  - the distinct versions, with their contents;
+  - the `parent_uuid` rejection;
+  - `zfs list` and snapshot automount without root;
+  - the menu.
+
+  With `NV_LIVE_FS` set, a missing dependency is an error rather than a skip, so CI cannot pass without testing.
+- **Not covered by CI:** a desktop session. That means no real right-click, no click-through over D-Bus, and no translated date labels, which need language packs and Nautilus's own process.
 
 ## Open questions
 

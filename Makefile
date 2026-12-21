@@ -4,7 +4,7 @@ EXTENSIONS ?= $(HOME)/.local/share/nautilus-python/extensions
 .PHONY: test install uninstall
 
 test:
-	$(PYTHON) -m unittest discover -s tests -t .
+	$(PYTHON) -m unittest discover -s tests -t . $(TESTFLAGS)
 
 install:
 	install -d $(EXTENSIONS)/nautilus_versions_lib/backends

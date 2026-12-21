@@ -8,7 +8,7 @@ Nautilus extension (Python, nautilus-python 4.0, Nautilus 43+) that lists earlie
 ## Commands
 
 ```sh
-make test        # /usr/bin/python3 -m unittest discover -s tests -t .
+make test        # /usr/bin/python3 -m unittest discover -s tests -t .   (TESTFLAGS=-v to list skips)
 make install     # copy to ~/.local/share/nautilus-python/extensions/
 make uninstall
 NAUTILUS_VERSIONS_DEBUG=1 nautilus   # log every lookup with its duration
@@ -17,6 +17,10 @@ NAUTILUS_VERSIONS_DEBUG=1 nautilus   # log every lookup with its duration
 - **Python for Nautilus code:** use the system `/usr/bin/python3`. Only it has `gi` and the Nautilus 4.0 typelib, and a Python from conda/mamba on `PATH` does not.
 - **Python for tests:** they don't need `gi`, so any Python 3.11+ works. They use stdlib `unittest`, because pytest is not installed. Keep them runnable without pytest.
 - **Restarting Nautilus:** `nautilus -q` closes all of the user's Nautilus windows. Ask before running it.
+- **Live filesystem tests** (`tests/test_live_fs.py`, live part of `tests/test_loader.py`) skip unless `.github/scripts/setup-*.sh` prepared a filesystem and set `NV_LIVE_*`.
+  - The scripts need root and create a pool or mount on the machine. They are meant for the CI VM: don't run them on a developer's machine.
+  - Test scenario changes there by pushing and watching the `Real btrfs` / `Real zfs` jobs.
+  - If you change the scenario, change the script and `tests/test_live_fs.py` together.
 
 ## Layout
 
