@@ -10,13 +10,17 @@ The scenario (see .github/scripts/setup-*.sh) in the data folder:
 btrfs adds an unrelated subvolume whose snapshot sits next to the others, and
 a snapper-style layout. zfs snapshot names sort differently from their order.
 restic snapshots are backups s1, s2, s3 (tags) in a mounted repository.
+git snapshots are commits c1, c2 (changes another file), c3; new.txt is untracked.
 """
 
 import os
 import tempfile
+import time
 import unittest
+from unittest import mock
 
 from nautilus_versions_lib import actions, config, registry
+from nautilus_versions_lib.backends.git import GitBackend
 from nautilus_versions_lib.model import Target
 from tests import live
 
@@ -140,3 +144,54 @@ class LiveResticTest(Scenario, unittest.TestCase):
         from nautilus_versions_lib.backends.restic import restic_mounts
 
         self.assertEqual(restic_mounts(), [live.RESTIC_MOUNT])
+
+
+@unittest.skipUnless(live.FS == "git", "no live git repository (see .github/scripts/setup-git.sh)")
+class LiveGitTest(Scenario, unittest.TestCase):
+    # c2 did not touch notes.txt, so git log never lists it; v3 is uncommitted.
+    NOTES_SNAPSHOTS = ["c3", "c1"]
+
+    def setUp(self):
+        # Versions are written to $XDG_RUNTIME_DIR when used: a fresh one per test.
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        env = mock.patch.dict(os.environ, {"XDG_RUNTIME_DIR": tmp.name})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def snapshot_names(self, versions):
+        names = {seconds: name for name, seconds in live.GIT_TIMES.items()}
+        return [names.get(int(v.time.timestamp()), str(v.time)) for v in versions]
+
+    def test_folder_lists_every_snapshot(self):
+        # git versions are files only (another backend may apply, e.g. when /tmp is on btrfs)
+        self.assertFalse(GitBackend().probe(Target.from_path(self.path("dir"))))
+        self.assertTrue(GitBackend().probe(Target.from_path(self.path("notes.txt"))))
+
+    def test_files_written_only_when_used(self):
+        versions = lookup(self.path("notes.txt"))
+        self.assertTrue(all(v.materialize is not None for v in versions))
+        for v in versions:
+            path = v.uri[len("file://"):]
+            self.assertFalse(os.path.exists(path), path)
+        self.assertEqual(content(actions.local_path(versions[-1])), "v1")
+        self.assertEqual(int(os.stat(actions.local_path(versions[-1])).st_mtime), live.GIT_TIMES["c1"])
+
+    def long(self, name):
+        start = time.monotonic()
+        versions = lookup(os.path.join(live.GIT_LONG, name))
+        print(f"\n  {name} in {live.GIT_LONG_COMMITS} commits: {len(versions)} versions "
+              f"in {(time.monotonic() - start) * 1000:.0f} ms", end=" ")
+        return versions
+
+    def test_long_history_capped(self):
+        # changed in every commit: the newest 100 commits, minus the one equal to the file
+        versions = self.long("hot.txt")
+        self.assertEqual(len(versions), 99)
+        self.assertEqual(content(actions.local_path(versions[0])), f"hot {live.GIT_LONG_COMMITS - 1}")
+
+    def test_rarely_changed_file_walks_whole_history_in_time(self):
+        # changed only in the first commit: git walks all of them, within the 1 s limit
+        versions = self.long("rare.txt")
+        self.assertEqual(len(versions), 1)
+        self.assertEqual(content(actions.local_path(versions[0])), "rare, committed once")

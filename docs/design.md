@@ -214,11 +214,13 @@ Right-clicking a file inside snapshot `X` lists the same file in the other snaps
 
 ## Testing
 
+**Rule: every backend always gets a real CI job** ("Real <backend>" in `.github/workflows/ci.yml`), added together with the backend. Unit tests with faked filesystem calls are not enough: they encode our assumptions about the filesystem or tool, and real ones have repeatedly differed (btrfs's read-only flag bit, `zfs list` needing root, `git diff` running filters). The job creates the real filesystem, repository or mount on the runner, sets up the shared scenario (`tests/test_live_fs.py`, `Scenario`) plus the backend's own traps, and runs every test as the normal user.
+
 - `make test` runs `unittest` with `/usr/bin/python3`.
 - Backends are tested on real folder trees with faked filesystem calls: `subvol_info`, `stat`, `fs_type`, `find_mount` and `creation_times` are constructor parameters. git is tested on real temporary repositories with fixed commit times; git is on every CI runner, so this needs no VM setup.
 - `tests/test_loader.py` drives the real `NautilusVersionsExtension` with the Nautilus 4.0 bindings, when `python3-nautilus` is installed.
 - A live test runs the real btrfs ioctl when `/` has readable snapshots.
-- **CI on real filesystems** (`.github/workflows/ci.yml`). A GitHub Ubuntu runner is a VM with passwordless `sudo`, so no nested VM is needed. Per filesystem, `.github/scripts/setup-{btrfs,zfs}.sh` runs as root. `setup-restic.sh` makes the same scenario with backups instead of snapshots in a local repository and mounts it with `restic mount`, as the runner user, because a FUSE mount is only visible to the user who mounted it:
+- **CI on real filesystems** (`.github/workflows/ci.yml`). A GitHub Ubuntu runner is a VM with passwordless `sudo`, so no nested VM is needed. Per backend, `.github/scripts/setup-<backend>.sh` prepares it: `setup-{btrfs,zfs}.sh` run as root. `setup-restic.sh` makes the same scenario with backups instead of snapshots in a local repository and mounts it with `restic mount`, as the runner user, because a FUSE mount is only visible to the user who mounted it:
   1. Create the filesystem in an image file.
   2. Write files, and take snapshots between changes:
      - `notes.txt` v1 → snapshot → snapshot (unchanged) → v2 → snapshot → v3.
@@ -229,6 +231,7 @@ Right-clicking a file inside snapshot `X` lists the same file in the other snaps
      - btrfs: an unrelated subvolume's snapshot in the same folder, and a snapper layout.
      - zfs: snapshot names that sort differently from their creation order.
      - restic: times compared with `restic snapshots --json`; the mount found through mountinfo.
+     - git (`setup-git.sh`, as the runner user): commits instead of snapshots, one commit that doesn't touch the file, an untracked file, no folder versions; plus a 10,000-commit history built with `git fast-import`, for the commit cap (a file changed in every commit gives 99 versions) and the time limit (a file changed only in the first commit makes git walk the whole history: 42 ms locally).
 
   Then all tests run as the normal `runner` user. `tests/test_live_fs.py` and the live part of `tests/test_loader.py` check:
   - the distinct versions, with their contents;

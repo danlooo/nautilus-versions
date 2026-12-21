@@ -19,7 +19,8 @@ NAUTILUS_VERSIONS_DEBUG=1 nautilus   # log every lookup with its duration
 - **Restarting Nautilus:** `nautilus -q` closes all of the user's Nautilus windows. Ask before running it.
 - **Live filesystem tests** (`tests/test_live_fs.py`, live part of `tests/test_loader.py`) skip unless `.github/scripts/setup-*.sh` prepared a filesystem and set `NV_LIVE_*`.
   - The scripts install packages and create a pool or mount on the machine (`setup-restic.sh` as the user, with sudo for apt). They are meant for the CI VM: don't run them on a developer's machine.
-  - Test scenario changes there by pushing and watching the `Real btrfs` / `Real zfs` / `Real restic` jobs.
+  - Exception: `setup-git.sh` needs no root and only writes `$HOME/nv-git`; run it locally with `HOME` pointing to a scratch folder, then source its output and run the tests.
+  - Test scenario changes there by pushing and watching the `Real btrfs` / `Real zfs` / `Real restic` / `Real git` jobs.
   - If you change the scenario, change the script and `tests/test_live_fs.py` together.
 
 ## Layout
@@ -67,8 +68,9 @@ NAUTILUS_VERSIONS_DEBUG=1 nautilus   # log every lookup with its duration
    - If its versions are not readable paths, set `Version.materialize`.
 2. Register it in `registry.FACTORIES`. Add it to `config.DEFAULT_BACKENDS` only if it is safe and cheap on every machine.
 3. Take filesystem access as constructor parameters, as `BtrfsBackend(info=, stat=)` and `ZfsBackend(fs_type=, find_mount=, creation_times=)` do.
-4. Test it on a real temporary folder tree with those parameters faked; see `tests/test_btrfs.py`, `tests/test_zfs.py`, `tests/test_restic.py` and `tests/test_git.py`. Add a live test only if it skips itself when the filesystem is missing.
-5. Update `docs/design.md` ("How snapshots are found" and the backend's own section), the "Supported snapshots" paragraph in `README.md`, and `config.example.toml` if config changes.
+4. Test it on a real temporary folder tree with those parameters faked; see `tests/test_btrfs.py`, `tests/test_zfs.py`, `tests/test_restic.py` and `tests/test_git.py`.
+5. Always add a real CI job for it (see "Testing" in the design doc): `.github/scripts/setup-<name>.sh` that prepares the real filesystem, repository or mount with the shared scenario, a `Live<Name>Test(Scenario)` in `tests/test_live_fs.py` that skips without `NV_LIVE_FS=<name>`, and `<name>` in the `filesystem` matrix of `.github/workflows/ci.yml`.
+6. Update `docs/design.md` ("How snapshots are found" and the backend's own section), the "Supported snapshots" paragraph in `README.md`, and `config.example.toml` if config changes.
 
 ## Before finishing a change
 

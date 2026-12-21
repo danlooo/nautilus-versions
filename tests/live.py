@@ -8,8 +8,8 @@ import os
 import socket
 from datetime import datetime, timedelta, timezone
 
-FS = os.environ.get("NV_LIVE_FS", "")          # "btrfs", "zfs" or "restic"
-ROOT = os.environ.get("NV_LIVE_ROOT", "")      # btrfs: mount point; zfs: dataset mount point; restic: data folder
+FS = os.environ.get("NV_LIVE_FS", "")          # "btrfs", "zfs", "restic" or "git"
+ROOT = os.environ.get("NV_LIVE_ROOT", "")      # btrfs: mount point; zfs: dataset mount point; restic, git: data folder
 ZFS_DATASET = os.environ.get("NV_ZFS_DATASET", "")
 # "zeta=1766...,alpha=...,mid=...": creation times from zfs list, run as root
 ZFS_CREATION = dict(
@@ -23,6 +23,14 @@ RESTIC_TIMES = dict(
     (tag, datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(microseconds=int(us)))
     for tag, _, us in (item.partition("=") for item in os.environ.get("NV_RESTIC_TIMES", "").split(",") if item)
 )
+
+# "c1=<unix time>,c2=...,c3=...": commit times by commit message
+GIT_TIMES = dict(
+    (name, int(seconds))
+    for name, _, seconds in (item.partition("=") for item in os.environ.get("NV_GIT_TIMES", "").split(",") if item)
+)
+GIT_LONG = os.environ.get("NV_GIT_LONG", "")  # repository with a long history
+GIT_LONG_COMMITS = int(os.environ.get("NV_GIT_LONG_COMMITS", "0"))
 
 
 def data_dir() -> str:

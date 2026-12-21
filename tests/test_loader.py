@@ -177,7 +177,8 @@ class LiveLoaderTest(LoaderTest):
         self.assertTrue(all(LABEL.match(e) for e in entries[1:-1]), entries)
 
     def heading(self):
-        return {"btrfs": "btrfs snapshots", "zfs": "zfs snapshots", "restic": "restic backups"}[live.FS]
+        return {"btrfs": "btrfs snapshots", "zfs": "zfs snapshots", "restic": "restic backups",
+                "git": "git commits"}[live.FS]
 
     def test_all_versions_entry(self):
         from nautilus_versions_lib import config
@@ -193,6 +194,10 @@ class LiveLoaderTest(LoaderTest):
         self.assertEqual(self.items(self.path("notes.txt"), self.path("stable.txt")), expected)
 
     def test_background_of_folder(self):
+        if live.FS == "git":  # git versions are files only; another backend may still apply
+            items = show(self.ext.get_background_items(FileInfo(self.path("dir"))))
+            self.assertNotIn("git commits", [e for _, _, entries in items for e in entries or []])
+            return
         [(label, _, entries)] = show(self.ext.get_background_items(FileInfo(self.path("dir"))))
         self.assertEqual((label, entries[0], len(entries), entries[-1]), ("Versions", self.heading(), 5, "Compare…"))
 
@@ -217,6 +222,8 @@ class LiveLoaderTest(LoaderTest):
         with self.installed("code"):
             tool, folders = self.click_compare(self.path("notes.txt"))
             self.assertEqual((tool.name, folders), ("code", False))
+            if live.FS == "git":  # no folder versions in git
+                return
             # VS Code can't compare folders: the window says what to install
             tool, folders = self.click_compare(self.path("dir"))
             self.assertEqual((tool, folders), (None, True))
