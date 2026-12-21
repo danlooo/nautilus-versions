@@ -38,6 +38,14 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(config.parse({"compare_warn_mb": -1}).compare_warn_mb, 0.0)
         self.assertEqual(config.Config().compare_warn_mb, 10.0)
 
+    def test_open_with(self):
+        self.assertEqual(config.Config().open_with, "nautilus")
+        self.assertEqual(config.parse({"open_with": "xdg-open"}).open_with, "xdg-open")
+        self.assertEqual(config.parse({"open_with": "code {path}"}).open_with, "code {path}")
+        self.assertEqual(config.parse({"open_with": "  "}).open_with, "nautilus")
+        with self.assertLogs("nautilus-versions", "WARNING"):
+            self.assertEqual(config.parse({"open_with": "code '{path}"}).open_with, "nautilus")
+
     def test_open_in_new_window(self):
         self.assertTrue(config.Config().open_in_new_window)
         self.assertFalse(config.parse({"open_in_new_window": False}).open_in_new_window)

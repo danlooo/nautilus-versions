@@ -88,5 +88,37 @@ class RevealTest(unittest.TestCase):
             actions.reveal(Version(datetime.now(timezone.utc), "file:///snap/etc/hosts", "t", None))
         here.assert_not_called()
 
+    def test_open_with_command(self):
+        launched = []
+        version = Version(datetime.now(timezone.utc), "file:///snap/my%20notes.txt", "t", None)
+        with mock.patch.object(actions, "launch", launched.append):
+            actions.reveal(version, open_with="xdg-open")
+            actions.reveal(version, open_with="code --new-window {path}")
+        self.assertEqual(launched, [["xdg-open", "/snap/my notes.txt"],
+                                    ["code", "--new-window", "/snap/my notes.txt"]])
+        self.assertEqual(self.calls, [])
+
+    def test_open_with_nautilus(self):
+        with mock.patch.object(actions, "launch") as launch:
+            actions.reveal(Version(datetime.now(timezone.utc), "file:///snap/etc", "t", None, is_dir=True),
+                           open_with="nautilus")
+        launch.assert_not_called()
+        self.assertEqual(self.calls, [("ShowFolders", ["file:///snap/etc"])])
+
     def test_outside_nautilus_there_is_no_window(self):
         self.assertFalse(actions._open_in_active_window("file:///snap/etc"))
+
+
+class OpenCommandTest(unittest.TestCase):
+    def test_nautilus(self):
+        self.assertIsNone(actions.open_command("nautilus", "/a"))
+        self.assertIsNone(actions.open_command("", "/a"))
+
+    def test_path_appended_without_placeholder(self):
+        self.assertEqual(actions.open_command("xdg-open", "/s/a b.txt"), ["xdg-open", "/s/a b.txt"])
+
+    def test_placeholder_is_one_argument_and_never_a_shell(self):
+        path = "/s/$(rm -rf ~) 'x\".txt"
+        self.assertEqual(actions.open_command("gedit --new-window {path}", path), ["gedit", "--new-window", path])
+        self.assertEqual(actions.open_command("sh -c 'less \"$1\"' sh {path}", "/a"), ["sh", "-c", 'less "$1"', "sh", "/a"])
+        self.assertEqual(actions.open_command("tool --file={path} {path}", "/a"), ["tool", "--file=/a", "/a"])

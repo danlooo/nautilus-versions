@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shlex
 import tomllib
 from dataclasses import dataclass, field
 
@@ -24,6 +25,9 @@ class Config:
     max_menu_items: int = 15
     open_in_new_window: bool = True
     """Open versions in a new window; False: in the window the menu came from."""
+    open_with: str = "nautilus"
+    """What a click on a version opens it with: "nautilus", "xdg-open" or a command
+    in which ``{path}`` stands for the version's absolute path."""
     locations: tuple[Location, ...] = ()
     backends: tuple[str, ...] = DEFAULT_BACKENDS
     cache_seconds: float = 30.0
@@ -56,6 +60,17 @@ def load(path: str | None = None) -> Config:
     return parse(data)
 
 
+def _command(value: object, default: str) -> str:
+    """A command line for ``shlex.split``; the default if it is empty or cannot be split."""
+    text = str(value).strip()
+    try:
+        if shlex.split(text):
+            return text
+    except ValueError as e:  # e.g. an unclosed quote
+        log.warning("ignoring open_with %r: %s", text, e)
+    return default
+
+
 def parse(data: dict) -> Config:
     defaults = Config()
     locations = []
@@ -72,6 +87,7 @@ def parse(data: dict) -> Config:
     return Config(
         max_menu_items=max(1, int(data.get("max_menu_items", defaults.max_menu_items))),
         open_in_new_window=bool(data.get("open_in_new_window", defaults.open_in_new_window)),
+        open_with=_command(data.get("open_with", defaults.open_with), defaults.open_with),
         locations=tuple(locations),
         backends=tuple(data.get("backends", defaults.backends)),
         cache_seconds=float(data.get("cache_seconds", defaults.cache_seconds)),

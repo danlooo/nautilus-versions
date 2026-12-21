@@ -4,10 +4,19 @@
 # Versions shown directly in the menu; the rest via "All versions…".
 max_menu_items = 15
 
-# Open a clicked version (and "All versions…") in a new window. false: in the
+# With Nautilus: open a clicked version (and "All versions…") in a new window. false: in the
 # window the menu was opened from (falls back to a new window if Nautilus
 # offers no way to, e.g. versions other than 46).
 open_in_new_window = true
+
+# What a click on a version opens it with:
+#   "nautilus"  (default) a folder version itself, a file version selected in its folder
+#   "xdg-open"  the default application for the file (or folder)
+#   any command, in which {path} stands for the version's absolute path, e.g.
+#   "gnome-text-editor {path}" or "code --new-window {path}". Without {path},
+#   the path is added at the end. Not run through a shell. "All versions…"
+#   still opens in Nautilus. Versions are read-only; git versions are copies.
+open_with = "nautilus"
 
 # Seconds to remember the snapshot list of a btrfs subvolume, zfs dataset or restic or borg mount.
 cache_seconds = 30

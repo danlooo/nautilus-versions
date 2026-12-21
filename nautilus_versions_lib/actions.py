@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import shlex
 import shutil
 import time
 from pathlib import Path
@@ -19,6 +20,7 @@ from .model import Version
 
 RUNTIME_SUBDIR = "nautilus-versions"
 MAX_FOLDER_AGE = 24 * 3600  # seconds
+PATH_PLACEHOLDER = "{path}"
 
 
 # --- helpers without gi -------------------------------------------------------
@@ -32,6 +34,21 @@ def local_path(version: Version) -> Optional[str]:
     if uri.scheme == "file":
         return unquote(uri.path)
     return None
+
+
+def open_command(open_with: str, path: str) -> Optional[list[str]]:
+    """The command line for ``open_with`` (config) and a version's path; None: Nautilus.
+
+    ``open_with`` is "nautilus", "xdg-open" or any command, split like a shell
+    would (but run without one). Every ``{path}`` in it becomes the version's
+    absolute path, as one argument whatever characters it contains; without a
+    ``{path}`` the path is added at the end."""
+    if open_with.strip() in ("", "nautilus"):
+        return None
+    argv = shlex.split(open_with)  # checked when the config is read
+    if not any(PATH_PLACEHOLDER in arg for arg in argv):
+        argv.append(PATH_PLACEHOLDER)
+    return [arg.replace(PATH_PLACEHOLDER, path) for arg in argv]
 
 
 def runtime_root() -> str:
@@ -148,16 +165,22 @@ def _show(uri: str, is_dir: bool, new_window: bool) -> None:
     _file_manager("ShowFolders" if is_dir else "ShowItems", [uri])
 
 
-def reveal(version: Version, new_window: bool = True) -> None:
-    """Open a folder version itself; show a file version selected in its folder.
+def reveal(version: Version, new_window: bool = True, open_with: str = "nautilus") -> None:
+    """Open a clicked version as ``open_with`` (config) says.
 
-    In a new window (default), or in the window the menu came from."""
+    Nautilus (default) opens a folder version itself and shows a file version
+    selected in its folder, in a new window (default) or in the window the menu
+    came from. Otherwise the command from ``open_command`` gets the path."""
     try:
-        uri = Path(version.materialize()).as_uri() if version.materialize else version.uri
+        path = local_path(version)
     except Exception as e:  # e.g. git failed to write the file
         log.warning("cannot open %s version from %s: %s", version.source, version.time, e)
         return
-    _show(uri, version.is_dir, new_window)
+    argv = open_command(open_with, path) if path is not None else None
+    if argv is not None:
+        launch(argv)
+        return
+    _show(Path(path).as_uri() if path is not None else version.uri, version.is_dir, new_window)
 
 
 def launch(argv: list[str]) -> bool:
